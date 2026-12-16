@@ -20,7 +20,11 @@
 </section>
 <div class="footer">PROTOTIPO DIMOSTRATIVO · NON UTILIZZARE PER PRENOTAZIONI REALI</div>
 </main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
+const SUPABASE_URL = 'https://pdvbujmoipccciacjotq.supabase.co';
+const SUPABASE_KEY = 'sb_publishable_uKIMd4v1ZVZwc7gyl-JYdA_qAY_X_SK';
+const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 const days=['Lunedì','Martedì','Mercoledì','Giovedì','Venerdì','Sabato','Domenica'];
 let role='student',logged=false,selectedDay='Lunedì',currentUser='Giulia Bianchi';
 let lessons=[
