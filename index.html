@@ -11,8 +11,20 @@
 <body>
 <header class="top"><div class="topin"><div class="brand">ARTHUR MURRAY<span>MILANO · BOOKING</span></div><div class="switch"><button id="studentTab" class="active" onclick="showRole('student')">AREA ALLIEVI</button><button id="adminTab" onclick="showRole('admin')">DIREZIONE</button></div></div></header>
 <main class="wrap">
-<section id="loginView" class="login"><div class="eyebrow">ACCESSO RISERVATO</div><h2 id="loginTitle">Benvenuto</h2><p class="sub" id="loginDesc">Inserisci il tuo codice personale per vedere le lezioni.</p><input id="accessCode" placeholder="Codice di accesso" autocomplete="off"><button class="primary" style="width:100%" onclick="login()">Entra</button><p class="note">Demo: codice allievo <b>ALLIEVO01</b> · codice direzione <b>DIREZIONE</b>. Nella versione reale i codici saranno individuali e sicuri.</p><p id="loginError" class="note" style="color:var(--red)"></p></section>
-<section id="appView" class="hidden">
+<section id="loginView" class="login">
+<div class="eyebrow">ACCESSO RISERVATO</div>
+<h2 id="loginTitle">Benvenuto</h2>
+<p class="sub" id="loginDesc">Inserisci il tuo codice personale per vedere le lezioni.</p>
+<div id="studentLoginFields">
+<input id="accessCode" placeholder="Codice personale allievo" autocomplete="off">
+</div>
+<div id="adminLoginFields" class="hidden">
+<input id="adminEmail" type="email" placeholder="Email Direzione" autocomplete="username">
+<input id="adminPassword" type="password" placeholder="Password" autocomplete="current-password">
+</div>
+<button class="primary" style="width:100%" onclick="login()">Entra</button>
+<p id="loginError" class="note" style="color:var(--red)"></p>
+</section>
 <div class="hero"><div class="eyebrow">ARTHUR MURRAY MILANO</div><h1 id="pageTitle">Le tue lezioni</h1><p class="sub" id="pageSub">Scegli una lezione e invia la richiesta di prenotazione.</p></div>
 <div id="studentView" class="hidden"><div class="sectionhead"><h2>Calendario settimanale</h2><span class="pill">Settimana tipo · Demo</span></div><div class="week" id="studentDays"></div><div class="sectionhead"><h2>Lezioni disponibili</h2><span class="meta" id="weekLabel"></span></div><div class="grid" id="lessonCards"></div><div class="sectionhead"><h2>Le mie richieste</h2></div><div class="card" id="myBookings"></div></div>
 <div id="adminView" class="hidden"><div class="stats"><div class="stat"><b id="pendingCount">0</b><span>Da approvare</span></div><div class="stat"><b id="confirmedCount">0</b><span>Confermati</span></div><div class="stat"><b id="openCount">0</b><span>Posti liberi</span></div></div><div class="sectionhead"><h2>Richieste da approvare</h2><span class="pill gold">Approvazione manuale</span></div><div class="card" id="pendingList"></div><div class="sectionhead"><h2>Gestione calendario settimanale</h2><button class="outline" onclick="toggleAdd()">+ Aggiungi lezione</button></div><div id="addForm" class="card hidden"><div class="formrow"><select id="newDay"><option>Lunedì</option><option>Martedì</option><option>Mercoledì</option><option>Giovedì</option><option>Venerdì</option><option>Sabato</option><option>Domenica</option></select><input id="newTime" placeholder="Orario (es. 20:00)" style="max-width:130px"><select id="newLevel"><option>Beginners</option><option>Bronzo 1</option><option>Bronzo 2</option><option>Bronzo 3</option><option>Bronzo 4</option><option>Gold</option><option>All Levels</option></select><input id="newCapacity" type="number" min="1" max="40" value="15" style="max-width:90px" aria-label="Capienza"></div><button class="primary" onclick="addLesson()">Salva lezione ricorrente</button><p class="note">La demo aggiunge la lezione alla settimana tipo. Nella versione reale potrai definire date di validità, eccezioni e festività.</p></div><div class="grid" id="adminLessons"></div><div class="sectionhead"><h2>Storico prenotazioni</h2></div><div class="card" id="allBookings"></div></div>
@@ -39,8 +51,73 @@ let bookings=[
 {id:103,lessonId:2,name:'Elena Verdi',status:'confirmed'},
 {id:104,lessonId:3,name:'Giulia Bianchi',status:'confirmed'}
 ];
-function showRole(r){role=r;document.getElementById('studentTab').classList.toggle('active',r==='student');document.getElementById('adminTab').classList.toggle('active',r==='admin');document.getElementById('loginTitle').textContent=r==='student'?'Benvenuto':'Accesso direzione';document.getElementById('loginDesc').textContent=r==='student'?'Inserisci il tuo codice personale per vedere le lezioni.':'Inserisci il codice amministratore.';document.getElementById('accessCode').value='';document.getElementById('loginError').textContent='';if(logged)render();}
+function showRole(r){
+  role=r;
+  document.getElementById('studentTab').classList.toggle('active',r==='student');
+  document.getElementById('adminTab').classList.toggle('active',r==='admin');
+  document.getElementById('loginTitle').textContent=r==='student'?'Benvenuto':'Accesso direzione';
+  document.getElementById('loginDesc').textContent=r==='student'?'Inserisci il tuo codice personale per vedere le lezioni.':'Inserisci email e password della Direzione.';
+  document.getElementById('studentLoginFields').classList.toggle('hidden',r!=='student');
+  document.getElementById('adminLoginFields').classList.toggle('hidden',r!=='admin');
+  document.getElementById('loginError').textContent='';
+  document.getElementById('accessCode').value='';
+  document.getElementById('adminEmail').value='';
+  document.getElementById('adminPassword').value='';
+}
 async function login(){
+  const errorBox=document.getElementById('loginError');
+  errorBox.textContent='Verifica accesso in corso...';
+
+  try {
+    if(role==='admin'){
+      const email=document.getElementById('adminEmail').value.trim();
+      const password=document.getElementById('adminPassword').value;
+
+      const {data,error}=await supabaseClient.auth.signInWithPassword({
+        email,
+        password
+      });
+
+      if(error) throw error;
+
+      const {data:profile,error:profileError}=await supabaseClient
+        .from('profiles')
+        .select('full_name,role,active')
+        .eq('id',data.user.id)
+        .single();
+
+      if(profileError || !profile || profile.role!=='admin' || !profile.active){
+        await supabaseClient.auth.signOut();
+        throw new Error('Account non autorizzato alla Direzione.');
+      }
+
+      currentUser=profile.full_name;
+      logged=true;
+    } else {
+      const code=document.getElementById('accessCode').value.trim().toUpperCase();
+
+      const {data,error}=await supabaseClient.functions.invoke(
+        'student-login',
+        {body:{code}}
+      );
+
+      if(error || !data || !data.success){
+        throw new Error('Codice allievo non riconosciuto.');
+      }
+
+      currentUser=data.student.name;
+      window.currentStudentId=data.student.id;
+      logged=true;
+    }
+
+    document.getElementById('loginView').classList.add('hidden');
+    document.getElementById('appView').classList.remove('hidden');
+    render();
+
+  } catch(err) {
+    errorBox.textContent=err.message || 'Errore durante l’accesso.';
+  }
+}
   const c = document.getElementById('accessCode').value.trim().toUpperCase();
   const errorBox = document.getElementById('loginError');
 
