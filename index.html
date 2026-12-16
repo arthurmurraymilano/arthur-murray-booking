@@ -40,8 +40,39 @@ let bookings=[
 {id:104,lessonId:3,name:'Giulia Bianchi',status:'confirmed'}
 ];
 function showRole(r){role=r;document.getElementById('studentTab').classList.toggle('active',r==='student');document.getElementById('adminTab').classList.toggle('active',r==='admin');document.getElementById('loginTitle').textContent=r==='student'?'Benvenuto':'Accesso direzione';document.getElementById('loginDesc').textContent=r==='student'?'Inserisci il tuo codice personale per vedere le lezioni.':'Inserisci il codice amministratore.';document.getElementById('accessCode').value='';document.getElementById('loginError').textContent='';if(logged)render();}
-function login(){let c=document.getElementById('accessCode').value.trim().toUpperCase();if((role==='student'&&c==='ALLIEVO01')||(role==='admin'&&c==='DIREZIONE')){logged=true;document.getElementById('loginView').classList.add('hidden');document.getElementById('appView').classList.remove('hidden');render()}else document.getElementById('loginError').textContent='Codice non riconosciuto. Usa il codice demo indicato qui sopra.'}
-function logout(){logged=false;document.getElementById('appView').classList.add('hidden');document.getElementById('loginView').classList.remove('hidden')}
+async function login(){
+  const c = document.getElementById('accessCode').value.trim().toUpperCase();
+  const errorBox = document.getElementById('loginError');
+
+  if(role === 'admin'){
+    errorBox.textContent = 'Accesso direzione in fase di attivazione.';
+    return;
+  }
+
+  errorBox.textContent = 'Verifica del codice in corso...';
+
+  try {
+    const { data, error } = await supabaseClient.functions.invoke(
+      'student-login',
+      { body: { code: c } }
+    );
+
+    if(error || !data || !data.success){
+      throw new Error('Codice non riconosciuto.');
+    }
+
+    currentUser = data.student.name;
+    window.currentStudentId = data.student.id;
+    logged = true;
+
+    document.getElementById('loginView').classList.add('hidden');
+    document.getElementById('appView').classList.remove('hidden');
+
+    render();
+  } catch(err) {
+    errorBox.textContent = err.message || 'Errore durante l’accesso.';
+  }
+}
 function showDays(){document.getElementById('studentDays').innerHTML=days.map(d=>`<button class="day ${d===selectedDay?'active':''}" onclick="selectedDay='${d}';render()">${d}</button>`).join('')}
 function count(l){return bookings.filter(b=>b.lessonId===l.id&&b.status==='confirmed').length}
 function pending(l){return bookings.filter(b=>b.lessonId===l.id&&b.status==='pending').length}
