@@ -118,38 +118,7 @@ async function login(){
     errorBox.textContent=err.message || 'Errore durante l’accesso.';
   }
 }
-  const c = document.getElementById('accessCode').value.trim().toUpperCase();
-  const errorBox = document.getElementById('loginError');
 
-  if(role === 'admin'){
-    errorBox.textContent = 'Accesso direzione in fase di attivazione.';
-    return;
-  }
-
-  errorBox.textContent = 'Verifica del codice in corso...';
-
-  try {
-    const { data, error } = await supabaseClient.functions.invoke(
-      'student-login',
-      { body: { code: c } }
-    );
-
-    if(error || !data || !data.success){
-      throw new Error('Codice non riconosciuto.');
-    }
-
-    currentUser = data.student.name;
-    window.currentStudentId = data.student.id;
-    logged = true;
-
-    document.getElementById('loginView').classList.add('hidden');
-    document.getElementById('appView').classList.remove('hidden');
-
-    render();
-  } catch(err) {
-    errorBox.textContent = err.message || 'Errore durante l’accesso.';
-  }
-}
 function showDays(){document.getElementById('studentDays').innerHTML=days.map(d=>`<button class="day ${d===selectedDay?'active':''}" onclick="selectedDay='${d}';render()">${d}</button>`).join('')}
 function count(l){return bookings.filter(b=>b.lessonId===l.id&&b.status==='confirmed').length}
 function pending(l){return bookings.filter(b=>b.lessonId===l.id&&b.status==='pending').length}
