@@ -28,7 +28,23 @@
 <section id="appView" class="hidden">
 <div class="hero"><div class="eyebrow">ARTHUR MURRAY MILANO</div><h1 id="pageTitle">Le tue lezioni</h1><p class="sub" id="pageSub">Scegli una lezione e invia la richiesta di prenotazione.</p></div>
 <div id="studentView" class="hidden"><div class="sectionhead"><h2>Calendario settimanale</h2><span class="pill">Settimana tipo · Demo</span></div><div class="week" id="studentDays"></div><div class="sectionhead"><h2>Lezioni disponibili</h2><span class="meta" id="weekLabel"></span></div><div class="grid" id="lessonCards"></div><div class="sectionhead"><h2>Le mie richieste</h2></div><div class="card" id="myBookings"></div></div>
-<div id="adminView" class="hidden"><div class="stats"><div class="stat"><b id="pendingCount">0</b><span>Da approvare</span></div><div class="stat"><b id="confirmedCount">0</b><span>Confermati</span></div><div class="stat"><b id="openCount">0</b><span>Posti liberi</span></div></div><div class="sectionhead"><h2>Richieste da approvare</h2><span class="pill gold">Approvazione manuale</span></div><div class="card" id="pendingList"></div><div class="sectionhead"><h2>Gestione calendario settimanale</h2><button class="outline" onclick="toggleAdd()">+ Aggiungi lezione</button></div><div id="addForm" class="card hidden"><div class="formrow"><select id="newDay"><option>Lunedì</option><option>Martedì</option><option>Mercoledì</option><option>Giovedì</option><option>Venerdì</option><option>Sabato</option><option>Domenica</option></select><input id="newTime" placeholder="Orario (es. 20:00)" style="max-width:130px"><select id="newLevel"><option>Beginners</option><option>Bronzo 1</option><option>Bronzo 2</option><option>Bronzo 3</option><option>Bronzo 4</option><option>Gold</option><option>All Levels</option></select><input id="newCapacity" type="number" min="1" max="40" value="15" style="max-width:90px" aria-label="Capienza"></div><button class="primary" onclick="addLesson()">Salva lezione ricorrente</button><p class="note">La demo aggiunge la lezione alla settimana tipo. Nella versione reale potrai definire date di validità, eccezioni e festività.</p></div><div class="grid" id="adminLessons"></div><div class="sectionhead"><h2>Storico prenotazioni</h2></div><div class="card" id="allBookings"></div></div>
+<div id="adminView" class="hidden">
+<div class="sectionhead"><h2>Gestione allievi</h2><button class="outline" onclick="loadStudents()">Aggiorna elenco</button></div>
+<div class="card">
+  <h3>Nuovo allievo</h3>
+  <p class="meta">Crea il profilo e assegna un codice personale di 8 caratteri.</p>
+  <div class="formrow">
+    <input id="newStudentName" placeholder="Nome e cognome dell’allievo" autocomplete="off">
+    <input id="newStudentCode" placeholder="Codice di 8 caratteri" minlength="8" maxlength="8" autocomplete="off" style="max-width:210px;text-transform:uppercase">
+  </div>
+  <div class="actions">
+    <button class="primary" onclick="createStudent()">Crea allievo</button>
+  </div>
+  <p id="studentCreateMessage" class="note"></p>
+</div>
+<div class="sectionhead"><h2>Allievi registrati</h2><span class="meta" id="studentCount">0 allievi</span></div>
+<div class="card" id="studentsList"><div class="empty">Caricamento elenco...</div></div>
+<div class="stats"><div class="stat"><b id="pendingCount">0</b><span>Da approvare</span></div><div class="stat"><b id="confirmedCount">0</b><span>Confermati</span></div><div class="stat"><b id="openCount">0</b><span>Posti liberi</span></div></div><div class="sectionhead"><h2>Richieste da approvare</h2><span class="pill gold">Approvazione manuale</span></div><div class="card" id="pendingList"></div><div class="sectionhead"><h2>Gestione calendario settimanale</h2><button class="outline" onclick="toggleAdd()">+ Aggiungi lezione</button></div><div id="addForm" class="card hidden"><div class="formrow"><select id="newDay"><option>Lunedì</option><option>Martedì</option><option>Mercoledì</option><option>Giovedì</option><option>Venerdì</option><option>Sabato</option><option>Domenica</option></select><input id="newTime" placeholder="Orario (es. 20:00)" style="max-width:130px"><select id="newLevel"><option>Beginners</option><option>Bronzo 1</option><option>Bronzo 2</option><option>Bronzo 3</option><option>Bronzo 4</option><option>Gold</option><option>All Levels</option></select><input id="newCapacity" type="number" min="1" max="40" value="15" style="max-width:90px" aria-label="Capienza"></div><button class="primary" onclick="addLesson()">Salva lezione ricorrente</button><p class="note">La demo aggiunge la lezione alla settimana tipo. Nella versione reale potrai definire date di validità, eccezioni e festività.</p></div><div class="grid" id="adminLessons"></div><div class="sectionhead"><h2>Storico prenotazioni</h2></div><div class="card" id="allBookings"></div></div>
 <div style="display:flex;justify-content:flex-end;margin-top:20px"><button class="outline" onclick="logout()">Esci</button></div>
 </section>
 <div class="footer">PROTOTIPO DIMOSTRATIVO · NON UTILIZZARE PER PRENOTAZIONI REALI</div>
@@ -98,6 +114,7 @@ async function login(){
 
       currentUser=profile.full_name;
       logged=true;
+      await loadStudents();
     } else {
       const code=document.getElementById('accessCode').value.trim().toUpperCase();
 
@@ -121,6 +138,51 @@ async function login(){
 
   } catch(err) {
     errorBox.textContent=err.message || 'Errore durante l’accesso.';
+  }
+}
+
+
+async function loadStudents(){
+  const box=document.getElementById('studentsList');
+  if(!box) return;
+  box.innerHTML='<div class="empty">Caricamento allievi...</div>';
+  try{
+    const {data,error}=await supabaseClient
+      .from('profiles')
+      .select('id,full_name,active,created_at')
+      .eq('role','student')
+      .order('full_name',{ascending:true});
+    if(error) throw error;
+    document.getElementById('studentCount').textContent=(data.length||0)+' allievi';
+    box.innerHTML=data.length?data.map(s=>`
+      <div class="rowitem">
+        <div><b>${escapeHtml(s.full_name||'Nome non disponibile')}</b><div class="meta">${s.active?'Profilo attivo':'Profilo disattivato'}</div></div>
+        <span class="pill ${s.active?'green':'red'}">${s.active?'Attivo':'Disattivato'}</span>
+      </div>`).join(''):'<div class="empty">Nessun allievo registrato.</div>';
+  }catch(err){
+    box.innerHTML='<div class="empty">Non riesco a caricare l’elenco: '+escapeHtml(err.message||'errore')+'</div>';
+  }
+}
+function escapeHtml(value){
+  return String(value).replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
+}
+async function createStudent(){
+  const name=document.getElementById('newStudentName').value.trim();
+  const code=document.getElementById('newStudentCode').value.trim().toUpperCase();
+  const message=document.getElementById('studentCreateMessage');
+  if(!name){message.textContent='Inserisci nome e cognome.';return;}
+  if(!/^[A-Z0-9]{8}$/.test(code)){message.textContent='Il codice deve contenere esattamente 8 lettere o numeri.';return;}
+  message.textContent='Creazione allievo in corso...';
+  try{
+    const {data,error}=await supabaseClient.functions.invoke('create-student',{body:{full_name:name,code}});
+    if(error) throw error;
+    if(!data || data.success===false) throw new Error(data?.error||data?.message||'La funzione non ha confermato la creazione.');
+    message.textContent='Allievo creato. Codice assegnato: '+code;
+    document.getElementById('newStudentName').value='';
+    document.getElementById('newStudentCode').value='';
+    await loadStudents();
+  }catch(err){
+    message.textContent='Errore: '+(err.message||'impossibile creare l’allievo');
   }
 }
 
