@@ -67,8 +67,29 @@ async function bookingApi(action,extra={}){
   }
   if(!token) throw new Error('Sessione scaduta. Effettua di nuovo l’accesso.');
   const {data,error}=await supabaseClient.functions.invoke('booking-api',{body:{action,...extra},headers:{Authorization:'Bearer '+token}});
-  if(error) throw new Error(error.message||'Errore di comunicazione con il server.');
-  if(data?.error) throw new Error(data.error);
+  if(error){
+    let serverMessage='';
+    const status=error.context?.status;
+    try{
+      const response=error.context?.clone ? error.context.clone() : error.context;
+      const payload=response ? await response.json() : null;
+      serverMessage=payload?.error || payload?.message || '';
+    }catch(_){ /* La risposta potrebbe non contenere JSON. */ }
+    const normalized=String(serverMessage).toLowerCase();
+    if(normalized.includes('capienza raggiunta') || normalized.includes('posti esauriti')){
+      throw new Error("Mi dispiace, il gruppo ha raggiunto la capienza massima. Scegli un'altra lezione.");
+    }
+    if(normalized.includes('hai già una richiesta')){
+      throw new Error('Hai già inviato una richiesta per questo gruppo.');
+    }
+    throw new Error(serverMessage || error.message || 'Errore di comunicazione con il server.');
+  }
+  if(data?.error){
+    const normalized=String(data.error).toLowerCase();
+    if(normalized.includes('capienza raggiunta') || normalized.includes('posti esauriti')) throw new Error("Mi dispiace, il gruppo ha raggiunto la capienza massima. Scegli un'altra lezione.");
+    if(normalized.includes('hai già una richiesta')) throw new Error('Hai già inviato una richiesta per questo gruppo.');
+    throw new Error(data.error);
+  }
   return data;
 }
 async function refreshData(){
