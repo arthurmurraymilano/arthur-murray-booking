@@ -27,7 +27,7 @@
 </section>
 <section id="appView" class="hidden">
 <div class="hero"><div class="eyebrow">ARTHUR MURRAY MILANO</div><h1 id="pageTitle">Le tue lezioni</h1><p class="sub" id="pageSub">Scegli una lezione e invia la richiesta di prenotazione.</p></div>
-<div id="studentView" class="hidden"><div class="sectionhead"><h2>Calendario settimanale</h2><span class="pill">Settimana tipo · Demo</span></div><div class="week" id="studentDays"></div><div class="sectionhead"><h2>Lezioni disponibili</h2><span class="meta" id="weekLabel"></span></div><div class="grid" id="lessonCards"></div><div class="sectionhead"><h2>Le mie richieste</h2></div><div class="card" id="myBookings"></div></div>
+<div id="studentView" class="hidden"><div class="sectionhead"><h2>Calendario settimanale</h2><span class="pill">Settimana tipo</span></div><div class="week" id="studentDays"></div><div class="sectionhead"><h2>Lezioni disponibili</h2><span class="meta" id="weekLabel"></span></div><div class="grid" id="lessonCards"></div><div class="sectionhead"><h2>Le mie richieste</h2></div><div class="card" id="myBookings"></div></div>
 <div id="adminView" class="hidden">
 <div class="sectionhead"><h2>Gestione allievi</h2><button class="outline" onclick="loadStudents()">Aggiorna elenco</button></div>
 <div class="card">
@@ -44,10 +44,10 @@
 </div>
 <div class="sectionhead"><h2>Allievi registrati</h2><span class="meta" id="studentCount">0 allievi</span></div>
 <div class="card" id="studentsList"><div class="empty">Caricamento elenco...</div></div>
-<div class="stats"><div class="stat"><b id="pendingCount">0</b><span>Da approvare</span></div><div class="stat"><b id="confirmedCount">0</b><span>Confermati</span></div><div class="stat"><b id="openCount">0</b><span>Posti liberi</span></div></div><div class="sectionhead"><h2>Richieste da approvare</h2><span class="pill gold">Approvazione manuale</span></div><div class="card" id="pendingList"></div><div class="sectionhead"><h2>Gestione calendario settimanale</h2><button class="outline" onclick="toggleAdd()">+ Aggiungi lezione</button></div><div id="addForm" class="card hidden"><div class="formrow"><select id="newDay"><option>Lunedì</option><option>Martedì</option><option>Mercoledì</option><option>Giovedì</option><option>Venerdì</option><option>Sabato</option><option>Domenica</option></select><input id="newTime" placeholder="Orario (es. 20:00)" style="max-width:130px"><select id="newLevel"><option>Beginners</option><option>Bronzo 1</option><option>Bronzo 2</option><option>Bronzo 3</option><option>Bronzo 4</option><option>Gold</option><option>All Levels</option></select><input id="newCapacity" type="number" min="1" max="40" value="15" style="max-width:90px" aria-label="Capienza"></div><button class="primary" onclick="addLesson()">Salva lezione ricorrente</button><p class="note">La demo aggiunge la lezione alla settimana tipo. Nella versione reale potrai definire date di validità, eccezioni e festività.</p></div><div class="grid" id="adminLessons"></div><div class="sectionhead"><h2>Storico prenotazioni</h2></div><div class="card" id="allBookings"></div></div>
+<div class="stats"><div class="stat"><b id="pendingCount">0</b><span>Da approvare</span></div><div class="stat"><b id="confirmedCount">0</b><span>Confermati</span></div><div class="stat"><b id="openCount">0</b><span>Posti liberi</span></div></div><div class="sectionhead"><h2>Richieste da approvare</h2><span class="pill gold">Approvazione manuale</span></div><div class="card" id="pendingList"></div><div class="sectionhead"><h2>Gestione gruppi e calendario</h2><button class="outline" onclick="toggleAdd()">+ Aggiungi gruppo</button></div><div id="addForm" class="card hidden"><div class="formrow"><select id="newDay"><option>Lunedì</option><option>Martedì</option><option>Mercoledì</option><option>Giovedì</option><option>Venerdì</option><option>Sabato</option><option>Domenica</option></select><input id="newTime" placeholder="Orario (es. 20:00)" style="max-width:130px"><select id="newLevel"><option>Beginners</option><option>Bronzo 1</option><option>Bronzo 2</option><option>Bronzo 3</option><option>Bronzo 4</option><option>Gold</option><option>All Levels</option></select><input id="newCapacity" type="number" min="1" max="40" value="15" style="max-width:90px" aria-label="Capienza"><input id="newDuration" type="number" min="15" max="180" value="45" style="max-width:100px" aria-label="Durata in minuti" placeholder="Minuti"></div><button class="primary" onclick="addLesson()">Salva gruppo</button><p class="note">Il gruppo sarà salvato nel calendario e comparirà nell’area Allievi. Durata predefinita: 45 minuti.</p></div><div class="grid" id="adminLessons"></div><div class="sectionhead"><h2>Storico prenotazioni</h2></div><div class="card" id="allBookings"></div></div>
 <div style="display:flex;justify-content:flex-end;margin-top:20px"><button class="outline" onclick="logout()">Esci</button></div>
 </section>
-<div class="footer">PROTOTIPO DIMOSTRATIVO · NON UTILIZZARE PER PRENOTAZIONI REALI</div>
+<div class="footer">ARTHUR MURRAY MILANO · BOOKING</div>
 </main>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
@@ -55,150 +55,90 @@ const SUPABASE_URL = 'https://pdvbujmoipccciacjotq.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_uKIMd4v1ZVZwc7gyl-JYdA_qAY_X_SK';
 const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 const days=['Lunedì','Martedì','Mercoledì','Giovedì','Venerdì','Sabato','Domenica'];
-let role='student',logged=false,selectedDay='Lunedì',currentUser='Giulia Bianchi';
-let lessons=[
-{id:1,day:'Lunedì',time:'20:00',level:'Bronzo 1-2',capacity:15},
-{id:2,day:'Mercoledì',time:'20:45',level:'Bronzo 3-4',capacity:12},
-{id:3,day:'Venerdì',time:'19:15',level:'Gold',capacity:10},
-{id:4,day:'Venerdì',time:'20:00',level:'All Levels',capacity:15}
-];
-let bookings=[
-{id:101,lessonId:1,name:'Giulia Bianchi',status:'pending'},
-{id:102,lessonId:1,name:'Marco Rossi',status:'pending'},
-{id:103,lessonId:2,name:'Elena Verdi',status:'confirmed'},
-{id:104,lessonId:3,name:'Giulia Bianchi',status:'confirmed'}
-];
-function showRole(r){
-  role=r;
-  document.getElementById('studentTab').classList.toggle('active',r==='student');
-  document.getElementById('adminTab').classList.toggle('active',r==='admin');
-  document.getElementById('loginTitle').textContent=r==='student'?'Benvenuto':'Accesso direzione';
-  document.getElementById('loginDesc').textContent=r==='student'?'Inserisci il tuo codice personale per vedere le lezioni.':'Inserisci email e password della Direzione.';
-  document.getElementById('studentLoginFields').classList.toggle('hidden',r!=='student');
-  document.getElementById('adminLoginFields').classList.toggle('hidden',r!=='admin');
-  document.getElementById('loginError').textContent='';
-  document.getElementById('accessCode').value='';
-  document.getElementById('adminEmail').value='';
-  document.getElementById('adminPassword').value='';
+let role='student',logged=false,selectedDay='Lunedì',currentUser='',lessons=[],bookings=[];
+let studentToken='';
+function showRole(r){role=r;document.getElementById('studentTab').classList.toggle('active',r==='student');document.getElementById('adminTab').classList.toggle('active',r==='admin');document.getElementById('loginTitle').textContent=r==='student'?'Benvenuto':'Accesso direzione';document.getElementById('loginDesc').textContent=r==='student'?'Inserisci il tuo codice personale per vedere le lezioni.':'Inserisci email e password della Direzione.';document.getElementById('studentLoginFields').classList.toggle('hidden',r!=='student');document.getElementById('adminLoginFields').classList.toggle('hidden',r!=='admin');document.getElementById('loginError').textContent='';}
+async function bookingApi(action,extra={}){
+  let token=studentToken;
+  if(role==='admin'){
+    const {data,error}=await supabaseClient.auth.getSession();
+    if(error) throw error;
+    token=data.session?.access_token||'';
+  }
+  if(!token) throw new Error('Sessione scaduta. Effettua di nuovo l’accesso.');
+  const {data,error}=await supabaseClient.functions.invoke('booking-api',{body:{action,...extra},headers:{Authorization:'Bearer '+token}});
+  if(error) throw new Error(error.message||'Errore di comunicazione con il server.');
+  if(data?.error) throw new Error(data.error);
+  return data;
+}
+async function refreshData(){
+  const data=await bookingApi('bootstrap');
+  lessons=(data.lessons||[]).map(l=>({...l,day:l.day||days[(l.dayOfWeek||0)-1]||'',time:l.time||''}));
+  bookings=(data.bookings||[]).map(b=>({...b,lessonId:b.lessonId??b.lesson_id,name:b.name||(role==='student'?currentUser:'Allievo')}));
 }
 async function login(){
-  const errorBox=document.getElementById('loginError');
-  errorBox.textContent='Verifica accesso in corso...';
-
-  try {
+  const errorBox=document.getElementById('loginError');errorBox.textContent='Verifica accesso in corso...';
+  try{
     if(role==='admin'){
-      const email=document.getElementById('adminEmail').value.trim();
-      const password=document.getElementById('adminPassword').value;
-
-      const {data,error}=await supabaseClient.auth.signInWithPassword({
-        email,
-        password
-      });
-
-      if(error) throw error;
-
-      const {data:profile,error:profileError}=await supabaseClient
-        .from('profiles')
-        .select('full_name,role,active')
-        .eq('id',data.user.id)
-        .single();
-
-      if(profileError){
-        await supabaseClient.auth.signOut();
-        throw new Error('Errore nella lettura del profilo: ' + profileError.message);
-      }
-      if(!profile || profile.role!=='admin' || !profile.active){
-        await supabaseClient.auth.signOut();
-        throw new Error('Account non autorizzato alla Direzione.');
-      }
-
-      currentUser=profile.full_name;
-      logged=true;
-      await loadStudents();
-    } else {
+      const email=document.getElementById('adminEmail').value.trim(),password=document.getElementById('adminPassword').value;
+      const {data,error}=await supabaseClient.auth.signInWithPassword({email,password});if(error)throw error;
+      const {data:profile,error:profileError}=await supabaseClient.from('profiles').select('full_name,role,active').eq('id',data.user.id).single();
+      if(profileError)throw new Error('Errore nella lettura del profilo: '+profileError.message);
+      if(!profile||profile.role!=='admin'||!profile.active){await supabaseClient.auth.signOut();throw new Error('Account non autorizzato alla Direzione.');}
+      currentUser=profile.full_name||'Direzione';logged=true;
+    }else{
       const code=document.getElementById('accessCode').value.trim().toUpperCase();
-
-      const {data,error}=await supabaseClient.functions.invoke(
-        'student-login',
-        {body:{code}}
-      );
-
-      if(error || !data || !data.success){
-        throw new Error('Codice allievo non riconosciuto.');
-      }
-
-      currentUser=data.student.name;
-      window.currentStudentId=data.student.id;
-      logged=true;
+      const {data,error}=await supabaseClient.functions.invoke('student-login',{body:{code}});
+      if(error||!data||!data.success)throw new Error(data?.error||'Codice allievo non riconosciuto.');
+      currentUser=data.student.name;window.currentStudentId=data.student.id;studentToken=data.token||'';
+      if(!studentToken)throw new Error('Accesso non completato: manca il token personale.');logged=true;
     }
-
-    document.getElementById('loginView').classList.add('hidden');
-    document.getElementById('appView').classList.remove('hidden');
-    render();
-
-  } catch(err) {
-    errorBox.textContent=err.message || 'Errore durante l’accesso.';
-  }
+    await refreshData();
+    document.getElementById('loginView').classList.add('hidden');document.getElementById('appView').classList.remove('hidden');
+    if(role==='admin')await loadStudents();render();
+  }catch(err){errorBox.textContent=err.message||'Errore durante l’accesso.';}
 }
-
-
 async function loadStudents(){
-  const box=document.getElementById('studentsList');
-  if(!box) return;
-  box.innerHTML='<div class="empty">Caricamento allievi...</div>';
-  try{
-    const {data,error}=await supabaseClient
-      .from('profiles')
-      .select('id,full_name,active,created_at')
-      .eq('role','student')
-      .order('full_name',{ascending:true});
-    if(error) throw error;
+  const box=document.getElementById('studentsList');if(!box)return;box.innerHTML='<div class="empty">Caricamento allievi...</div>';
+  try{const {data,error}=await supabaseClient.from('profiles').select('id,full_name,active,created_at').eq('role','student').order('full_name',{ascending:true});if(error)throw error;
     document.getElementById('studentCount').textContent=(data.length||0)+' allievi';
-    box.innerHTML=data.length?data.map(s=>`
-      <div class="rowitem">
-        <div><b>${escapeHtml(s.full_name||'Nome non disponibile')}</b><div class="meta">${s.active?'Profilo attivo':'Profilo disattivato'}</div></div>
-        <span class="pill ${s.active?'green':'red'}">${s.active?'Attivo':'Disattivato'}</span>
-      </div>`).join(''):'<div class="empty">Nessun allievo registrato.</div>';
-  }catch(err){
-    box.innerHTML='<div class="empty">Non riesco a caricare l’elenco: '+escapeHtml(err.message||'errore')+'</div>';
-  }
+    box.innerHTML=data.length?data.map(s=>`<div class="rowitem"><div><b>${escapeHtml(s.full_name||'Nome non disponibile')}</b><div class="meta">${s.active?'Profilo attivo':'Profilo disattivato'}</div></div><span class="pill ${s.active?'green':'red'}">${s.active?'Attivo':'Disattivato'}</span></div>`).join(''):'<div class="empty">Nessun allievo registrato.</div>';
+  }catch(err){box.innerHTML='<div class="empty">Non riesco a caricare l’elenco: '+escapeHtml(err.message||'errore')+'</div>';}
 }
-function escapeHtml(value){
-  return String(value).replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
-}
+function escapeHtml(value){return String(value).replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));}
 async function createStudent(){
-  const name=document.getElementById('newStudentName').value.trim();
-  const code=document.getElementById('newStudentCode').value.trim().toUpperCase();
-  const message=document.getElementById('studentCreateMessage');
-  if(!name){message.textContent='Inserisci nome e cognome.';return;}
-  if(!/^[A-Z0-9]{8}$/.test(code)){message.textContent='Il codice deve contenere esattamente 8 lettere o numeri.';return;}
-  message.textContent='Creazione allievo in corso...';
-  try{
-    const {data,error}=await supabaseClient.functions.invoke('create-student',{body:{full_name:name,code}});
-    if(error) throw error;
-    if(!data || data.success===false) throw new Error(data?.error||data?.message||'La funzione non ha confermato la creazione.');
-    message.textContent='Allievo creato. Codice assegnato: '+code;
-    document.getElementById('newStudentName').value='';
-    document.getElementById('newStudentCode').value='';
-    await loadStudents();
-  }catch(err){
-    message.textContent='Errore: '+(err.message||'impossibile creare l’allievo');
+  const name=document.getElementById('newStudentName').value.trim(),code=document.getElementById('newStudentCode').value.trim().toUpperCase(),message=document.getElementById('studentCreateMessage');
+  if(!name){message.textContent='Inserisci nome e cognome.';return;}if(!/^[A-Z0-9]{8}$/.test(code)){message.textContent='Il codice deve contenere esattamente 8 lettere o numeri.';return;}
+  message.textContent='Creazione allievo in corso...';try{const {data,error}=await supabaseClient.functions.invoke('create-student',{body:{full_name:name,code}});if(error)throw error;if(!data||data.success===false)throw new Error(data?.error||'Creazione non confermata.');message.textContent='Allievo creato. Codice assegnato: '+code;document.getElementById('newStudentName').value='';document.getElementById('newStudentCode').value='';await loadStudents();}catch(err){message.textContent='Errore: '+(err.message||'impossibile creare l’allievo');}
+}
+function showDays(){document.getElementById('studentDays').innerHTML=days.map(d=>`<button class="day ${d===selectedDay?'active':''}" onclick="selectedDay='${d}';render()">${d}</button>`).join('');}
+function count(l){return bookings.filter(b=>b.lessonId===l.id&&b.status==='confirmed').length;}
+function pending(l){return bookings.filter(b=>b.lessonId===l.id&&b.status==='pending').length;}
+function statusText(s){return s==='pending'?'In attesa':s==='confirmed'?'Confermata':'Rifiutata';}
+function render(){
+  document.getElementById('loginView').classList.add('hidden');document.getElementById('appView').classList.remove('hidden');document.getElementById('studentView').classList.toggle('hidden',role!=='student');document.getElementById('adminView').classList.toggle('hidden',role!=='admin');document.getElementById('pageTitle').textContent=role==='student'?'Le tue lezioni':'Pannello direzione';document.getElementById('pageSub').textContent=role==='student'?'Scegli una lezione e invia la richiesta di prenotazione.':'Gestisci allievi, gruppi, richieste e calendario della scuola.';
+  if(role==='student'){
+    showDays();document.getElementById('weekLabel').textContent=selectedDay;let list=lessons.filter(l=>l.day===selectedDay);
+    document.getElementById('lessonCards').innerHTML=list.length?list.map(l=>{let n=count(l),full=n+pending(l)>=l.capacity,already=bookings.some(b=>b.lessonId===l.id&&b.status!=='rejected');return `<article class="card"><div class="eyebrow">${l.day.toUpperCase()}</div><h3>${escapeHtml(l.level)}</h3><div class="meta">${l.time} · ${l.duration||45} minuti</div><div class="bar"><i style="width:${Math.min(100,(n+pending(l))/l.capacity*100)}%"></i></div><div class="meta">${n} confermati · ${pending(l)} in attesa · ${l.capacity} posti</div><div class="cardfoot"><span class="pill ${full?'red':(n+pending(l))/l.capacity>.75?'gold':'green'}">${full?'Completa':'Disponibile'}</span><button class="primary" ${full||already?'disabled style="opacity:.45"':''} onclick="requestBooking(${l.id})">${already?'Richiesta già inviata':full?'Posti esauriti':'Richiedi posto'}</button></div></article>`}).join(''):'<div class="card empty">Nessun gruppo previsto per questo giorno.</div>';
+    let mine=bookings;document.getElementById('myBookings').innerHTML=mine.length?mine.map(b=>{let l=lessons.find(x=>x.id===b.lessonId);return `<div class="rowitem"><div><b>${l?l.day+' · '+l.time:'Lezione rimossa'}</b><div class="meta">${l?escapeHtml(l.level):''}</div></div><span class="pill ${b.status==='confirmed'?'green':b.status==='pending'?'gold':'red'}">${statusText(b.status)}</span></div>`}).join(''):'<div class="empty">Non hai ancora richieste.</div>';
+  }else{
+    let p=bookings.filter(b=>b.status==='pending'),c=bookings.filter(b=>b.status==='confirmed').length;document.getElementById('pendingCount').textContent=p.length;document.getElementById('confirmedCount').textContent=c;document.getElementById('openCount').textContent=lessons.reduce((sum,l)=>sum+Math.max(0,l.capacity-count(l)-pending(l)),0);
+    document.getElementById('pendingList').innerHTML=p.length?p.map(b=>{let l=lessons.find(x=>x.id===b.lessonId);return `<div class="rowitem"><div><b>${escapeHtml(b.name||'Allievo')}</b><div class="meta">${l?l.day+' · '+l.time+' · '+escapeHtml(l.level):'Gruppo non disponibile'}</div></div><div class="actions"><button class="ok" onclick="approve(${b.id})">Approva</button><button class="no" onclick="reject(${b.id})">Rifiuta</button></div></div>`}).join(''):'<div class="empty">Nessuna richiesta in attesa.</div>';
+    document.getElementById('adminLessons').innerHTML=lessons.map(l=>`<article class="card"><div class="eyebrow">${l.day.toUpperCase()}</div><h3>${escapeHtml(l.level)}</h3><div class="meta">${l.time} · ${l.duration||45} minuti · Capienza ${l.capacity}</div><div class="bar"><i style="width:${Math.min(100,count(l)/l.capacity*100)}%"></i></div><div class="meta">${count(l)} confermati · ${pending(l)} in attesa</div><div class="cardfoot"><button class="outline" onclick="changeCapacity(${l.id})">Modifica capienza</button><button class="outline" onclick="removeLesson(${l.id})">Disattiva gruppo</button></div></article>`).join('')||'<div class="card empty">Non hai ancora creato gruppi.</div>';
+    document.getElementById('allBookings').innerHTML=bookings.length?bookings.map(b=>{let l=lessons.find(x=>x.id===b.lessonId);return `<div class="rowitem"><div><b>${escapeHtml(b.name||'Allievo')}</b><div class="meta">${l?l.day+' · '+l.time+' · '+escapeHtml(l.level):'Gruppo disattivato'}</div></div><span class="pill ${b.status==='confirmed'?'green':b.status==='pending'?'gold':'red'}">${statusText(b.status)}</span></div>`}).join(''):'<div class="empty">Nessuna prenotazione.</div>';
   }
 }
-
-function showDays(){document.getElementById('studentDays').innerHTML=days.map(d=>`<button class="day ${d===selectedDay?'active':''}" onclick="selectedDay='${d}';render()">${d}</button>`).join('')}
-function count(l){return bookings.filter(b=>b.lessonId===l.id&&b.status==='confirmed').length}
-function pending(l){return bookings.filter(b=>b.lessonId===l.id&&b.status==='pending').length}
-function render(){document.getElementById('loginView').classList.add('hidden');document.getElementById('appView').classList.remove('hidden');document.getElementById('studentView').classList.toggle('hidden',role!=='student');document.getElementById('adminView').classList.toggle('hidden',role!=='admin');document.getElementById('pageTitle').textContent=role==='student'?'Le tue lezioni':'Pannello direzione';document.getElementById('pageSub').textContent=role==='student'?'Scegli una lezione e invia la richiesta di prenotazione.':'Gestisci richieste, capienze e calendario della scuola.';
-if(role==='student'){showDays();document.getElementById('weekLabel').textContent=selectedDay;let list=lessons.filter(l=>l.day===selectedDay);document.getElementById('lessonCards').innerHTML=list.length?list.map(l=>{let n=count(l),full=n>=l.capacity,already=bookings.some(b=>b.lessonId===l.id&&b.name===currentUser&&b.status!=='rejected');return `<article class="card"><div class="eyebrow">${l.day.toUpperCase()}</div><h3>${l.level}</h3><div class="meta">${l.time} · 45 minuti</div><div class="bar"><i style="width:${Math.min(100,n/l.capacity*100)}%"></i></div><div class="meta">${n} / ${l.capacity} posti confermati · ${pending(l)} in attesa</div><div class="cardfoot"><span class="pill ${full?'red':n/l.capacity>.75?'gold':'green'}">${full?'Completa':'Disponibile'}</span><button class="primary" ${full||already?'disabled style="opacity:.45"':''} onclick="requestBooking(${l.id})">${already?'Richiesta già inviata':full?'Posti esauriti':'Richiedi posto'}</button></div></article>`}).join(''):'<div class="card empty">Nessuna lezione prevista per questo giorno.</div>';let mine=bookings.filter(b=>b.name===currentUser);document.getElementById('myBookings').innerHTML=mine.length?mine.map(b=>{let l=lessons.find(x=>x.id===b.lessonId);return `<div class="rowitem"><div><b>${l?l.day+' · '+l.time:'Lezione rimossa'}</b><div class="meta">${l?l.level:''}</div></div><span class="pill ${b.status==='confirmed'?'green':b.status==='pending'?'gold':'red'}">${statusText(b.status)}</span></div>`}).join(''):'<div class="empty">Non hai ancora richieste.</div>'}
-else{let p=bookings.filter(b=>b.status==='pending'),c=bookings.filter(b=>b.status==='confirmed').length;document.getElementById('pendingCount').textContent=p.length;document.getElementById('confirmedCount').textContent=c;document.getElementById('openCount').textContent=lessons.reduce((s,l)=>s+Math.max(0,l.capacity-count(l)),0);document.getElementById('pendingList').innerHTML=p.length?p.map(b=>{let l=lessons.find(x=>x.id===b.lessonId);return `<div class="rowitem"><div><b>${b.name}</b><div class="meta">${l?l.day+' · '+l.time+' · '+l.level:'Lezione non disponibile'}</div></div><div class="actions"><button class="ok" onclick="approve(${b.id})">Approva</button><button class="no" onclick="reject(${b.id})">Rifiuta</button></div></div>`}).join(''):'<div class="empty">Nessuna richiesta in attesa.</div>';document.getElementById('adminLessons').innerHTML=lessons.map(l=>`<article class="card"><div class="eyebrow">${l.day.toUpperCase()}</div><h3>${l.level}</h3><div class="meta">${l.time} · Capienza ${l.capacity}</div><div class="bar"><i style="width:${Math.min(100,count(l)/l.capacity*100)}%"></i></div><div class="meta">${count(l)} confermati · ${pending(l)} in attesa</div><div class="cardfoot"><button class="outline" onclick="changeCapacity(${l.id})">Modifica capienza</button><button class="outline" onclick="removeLesson(${l.id})">Elimina</button></div></article>`).join('');document.getElementById('allBookings').innerHTML=bookings.length?bookings.map(b=>{let l=lessons.find(x=>x.id===b.lessonId);return `<div class="rowitem"><div><b>${b.name}</b><div class="meta">${l?l.day+' · '+l.time+' · '+l.level:'Lezione eliminata'}</div></div><span class="pill ${b.status==='confirmed'?'green':b.status==='pending'?'gold':'red'}">${statusText(b.status)}</span></div>`}).join(''):'<div class="empty">Nessuna prenotazione.</div>'}}
-function statusText(s){return s==='pending'?'In attesa':s==='confirmed'?'Confermata':'Rifiutata'}
-function requestBooking(id){let l=lessons.find(x=>x.id===id);if(count(l)+pending(l)>=l.capacity){alert('Capienza raggiunta: non è possibile inviare altre richieste.');return}if(bookings.some(b=>b.lessonId===id&&b.name===currentUser&&b.status!=='rejected'))return;bookings.push({id:Date.now(),lessonId:id,name:currentUser,status:'pending'});alert('Richiesta inviata. Il posto è tenuto in sospeso fino alla decisione della direzione.');render()}
-function approve(id){let b=bookings.find(x=>x.id===id),l=lessons.find(x=>x.id===b.lessonId);if(count(l)>=l.capacity){alert('Non puoi approvare: la capienza è stata raggiunta.');return}b.status='confirmed';render()}
-function reject(id){let b=bookings.find(x=>x.id===id);b.status='rejected';render()}
-function toggleAdd(){document.getElementById('addForm').classList.toggle('hidden')}
-function addLesson(){let day=document.getElementById('newDay').value,time=document.getElementById('newTime').value.trim(),level=document.getElementById('newLevel').value,capacity=Number(document.getElementById('newCapacity').value);if(!/^([01]\d|2[0-3]):[0-5]\d$/.test(time)||!capacity||capacity<1){alert('Inserisci un orario valido e una capienza maggiore di zero.');return}lessons.push({id:Date.now(),day,time,level,capacity});document.getElementById('newTime').value='';document.getElementById('addForm').classList.add('hidden');render()}
-function changeCapacity(id){let l=lessons.find(x=>x.id===id),v=prompt('Nuova capienza per '+l.level+' (minimo '+count(l)+' confermati):',l.capacity);if(v===null)return;v=Number(v);if(!Number.isInteger(v)||v<count(l)||v<1){alert('Capienza non valida: non può essere inferiore ai confermati.');return}l.capacity=v;render()}
-function removeLesson(id){if(!confirm('Eliminare questa lezione dalla settimana tipo?'))return;lessons=lessons.filter(l=>l.id!==id);render()}
+async function requestBooking(id){try{await bookingApi('request',{lessonId:id});await refreshData();render();alert('Richiesta inviata alla Direzione.');}catch(err){alert(err.message||'Non è stato possibile inviare la richiesta.');}}
+async function updateBooking(id,status){try{await bookingApi('booking-status',{bookingId:id,status});await refreshData();render();}catch(err){alert(err.message||'Non è stato possibile aggiornare la prenotazione.');}}
+function approve(id){updateBooking(id,'confirmed');}function reject(id){updateBooking(id,'rejected');}
+function toggleAdd(){document.getElementById('addForm').classList.toggle('hidden');}
+async function addLesson(){
+  const day=days.indexOf(document.getElementById('newDay').value)+1,time=document.getElementById('newTime').value.trim(),level=document.getElementById('newLevel').value,capacity=Number(document.getElementById('newCapacity').value),duration=Number(document.getElementById('newDuration').value||45);
+  if(!/^([01]\d|2[0-3]):[0-5]\d$/.test(time)||!Number.isInteger(capacity)||capacity<1||!Number.isInteger(duration)||duration<15){alert('Controlla orario, capienza e durata.');return;}
+  try{await bookingApi('lesson-create',{dayOfWeek:day,time,level,capacity,duration});await refreshData();document.getElementById('newTime').value='';document.getElementById('addForm').classList.add('hidden');render();alert('Gruppo salvato nel calendario.');}catch(err){alert(err.message||'Non è stato possibile creare il gruppo.');}
+}
+async function changeCapacity(id){let l=lessons.find(x=>x.id===id),v=prompt('Nuova capienza per '+l.level+' (minimo '+count(l)+' confermati):',l.capacity);if(v===null)return;v=Number(v);if(!Number.isInteger(v)||v<count(l)||v<1){alert('Capienza non valida: non può essere inferiore ai confermati.');return;}try{await bookingApi('lesson-capacity',{lessonId:id,capacity:v});await refreshData();render();}catch(err){alert(err.message||'Errore aggiornamento capienza.');}}
+async function removeLesson(id){if(!confirm('Disattivare questo gruppo? Non comparirà più agli allievi.'))return;try{await bookingApi('lesson-delete',{lessonId:id});await refreshData();render();}catch(err){alert(err.message||'Errore durante la disattivazione.');}}
+async function logout(){if(role==='admin')await supabaseClient.auth.signOut();studentToken='';window.currentStudentId=null;lessons=[];bookings=[];logged=false;currentUser='';document.getElementById('appView').classList.add('hidden');document.getElementById('loginView').classList.remove('hidden');document.getElementById('loginError').textContent='';}
 </script>
 </body></html>
