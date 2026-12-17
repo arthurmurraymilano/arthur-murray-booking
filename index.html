@@ -36,6 +36,7 @@
   <div class="formrow">
     <input id="newStudentName" placeholder="Nome e cognome dell’allievo" autocomplete="off">
     <input id="newStudentCode" placeholder="Codice di 8 caratteri" minlength="8" maxlength="8" autocomplete="off" style="max-width:210px;text-transform:uppercase">
+    <select id="newStudentPlan" aria-label="Piano gruppi"><option value="unlimited">Illimitati</option><option value="limited">3 gruppi al mese</option></select>
   </div>
   <div class="actions">
     <button class="primary" onclick="createStudent()">Crea allievo</button>
@@ -121,16 +122,22 @@ async function login(){
 }
 async function loadStudents(){
   const box=document.getElementById('studentsList');if(!box)return;box.innerHTML='<div class="empty">Caricamento allievi...</div>';
-  try{const {data,error}=await supabaseClient.from('profiles').select('id,full_name,active,created_at').eq('role','student').order('full_name',{ascending:true});if(error)throw error;
+  try{const {data,error}=await supabaseClient.from('profiles').select('id,full_name,active,created_at,group_plan,monthly_group_limit').eq('role','student').order('full_name',{ascending:true});if(error)throw error;
     document.getElementById('studentCount').textContent=(data.length||0)+' allievi';
-    box.innerHTML=data.length?data.map(s=>`<div class="rowitem"><div><b>${escapeHtml(s.full_name||'Nome non disponibile')}</b><div class="meta">${s.active?'Profilo attivo':'Profilo disattivato'}</div></div><span class="pill ${s.active?'green':'red'}">${s.active?'Attivo':'Disattivato'}</span></div>`).join(''):'<div class="empty">Nessun allievo registrato.</div>';
+    box.innerHTML=data.length?data.map(s=>{const plan=s.group_plan==='limited'?'limited':'unlimited';return `<div class="rowitem"><div style="flex:1;min-width:180px"><b>${escapeHtml(s.full_name||'Nome non disponibile')}</b><div class="meta">${s.active?'Profilo attivo':'Profilo disattivato'} · Piano: ${plan==='limited'?'3 gruppi al mese':'Illimitati'}</div><div class="formrow" style="margin:7px 0 0"><select id="plan-${escapeHtml(s.id)}"><option value="unlimited" ${plan==='unlimited'?'selected':''}>Illimitati</option><option value="limited" ${plan==='limited'?'selected':''}>3 gruppi al mese</option></select><button class="outline" onclick="saveStudentPlan('${escapeHtml(s.id)}')">Salva piano</button></div></div><span class="pill ${s.active?'green':'red'}">${s.active?'Attivo':'Disattivato'}</span></div>`}).join(''):'<div class="empty">Nessun allievo registrato.</div>';
   }catch(err){box.innerHTML='<div class="empty">Non riesco a caricare l’elenco: '+escapeHtml(err.message||'errore')+'</div>';}
 }
 function escapeHtml(value){return String(value).replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));}
 async function createStudent(){
-  const name=document.getElementById('newStudentName').value.trim(),code=document.getElementById('newStudentCode').value.trim().toUpperCase(),message=document.getElementById('studentCreateMessage');
+  const name=document.getElementById('newStudentName').value.trim(),code=document.getElementById('newStudentCode').value.trim().toUpperCase(),plan=document.getElementById('newStudentPlan').value,message=document.getElementById('studentCreateMessage');
   if(!name){message.textContent='Inserisci nome e cognome.';return;}if(!/^[A-Z0-9]{8}$/.test(code)){message.textContent='Il codice deve contenere esattamente 8 lettere o numeri.';return;}
-  message.textContent='Creazione allievo in corso...';try{const {data,error}=await supabaseClient.functions.invoke('create-student',{body:{full_name:name,code}});if(error)throw error;if(!data||data.success===false)throw new Error(data?.error||'Creazione non confermata.');message.textContent='Allievo creato. Codice assegnato: '+code;document.getElementById('newStudentName').value='';document.getElementById('newStudentCode').value='';await loadStudents();}catch(err){message.textContent='Errore: '+(err.message||'impossibile creare l’allievo');}
+  message.textContent='Creazione allievo in corso...';try{const {data,error}=await supabaseClient.functions.invoke('create-student',{body:{full_name:name,code,group_plan:plan,monthly_group_limit:plan==='limited'?3:null}});if(error)throw error;if(!data||data.success===false)throw new Error(data?.error||'Creazione non confermata.');message.textContent='Allievo creato. Codice assegnato: '+code+' · Piano: '+(plan==='limited'?'3 gruppi al mese':'Illimitati');document.getElementById('newStudentName').value='';document.getElementById('newStudentCode').value='';document.getElementById('newStudentPlan').value='unlimited';await loadStudents();}catch(err){message.textContent='Errore: '+(err.message||'impossibile creare l’allievo');}
+}
+async function saveStudentPlan(id){
+  const select=document.getElementById('plan-'+id);if(!select)return;
+  const plan=select.value;
+  try{const {error}=await supabaseClient.from('profiles').update({group_plan:plan,monthly_group_limit:plan==='limited'?3:null}).eq('id',id).eq('role','student');if(error)throw error;alert('Piano aggiornato correttamente.');await loadStudents();}
+  catch(err){alert('Non riesco ad aggiornare il piano: '+(err.message||'errore'));}
 }
 function showDays(){document.getElementById('studentDays').innerHTML=days.map(d=>`<button class="day ${d===selectedDay?'active':''}" onclick="selectedDay='${d}';render()">${d}</button>`).join('');}
 function count(l){return bookings.filter(b=>b.lessonId===l.id&&b.status==='confirmed').length;}
