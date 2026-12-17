@@ -68,28 +68,41 @@ async function bookingApi(action,extra={}){
   }
   if(!token) throw new Error('Sessione scaduta. Effettua di nuovo l’accesso.');
   const {data,error}=await supabaseClient.functions.invoke('booking-api',{body:{action,...extra},headers:{Authorization:'Bearer '+token}});
+  const friendlyBookingError=(message,status)=>{
+    const normalized=String(message||'').toLowerCase();
+    if(normalized.includes('capienza') || normalized.includes('posti esauriti') || normalized.includes('gruppo completo')){
+      return "Mi dispiace, il gruppo ha raggiunto la capienza massima. Scegli un'altra lezione.";
+    }
+    if(normalized.includes('hai già una richiesta') || normalized.includes('richiesta già inviata')){
+      return 'Hai già inviato una richiesta per questo gruppo.';
+    }
+    if(normalized.includes('limite') || normalized.includes('mensile') || normalized.includes('gruppi previsti') || normalized.includes('piano')){
+      return 'Hai raggiunto il limite di 3 gruppi previsti dal tuo piano mensile. Potrai effettuare nuove prenotazioni dal primo giorno del prossimo mese.';
+    }
+    if(status===409){
+      return 'La richiesta non è stata accettata. Potresti aver raggiunto il limite mensile oppure la capienza del gruppo. Riprova scegliendo un altro gruppo o contatta la Direzione.';
+    }
+    return message || '';
+  };
   if(error){
     let serverMessage='';
     const status=error.context?.status;
     try{
       const response=error.context?.clone ? error.context.clone() : error.context;
-      const payload=response ? await response.json() : null;
-      serverMessage=payload?.error || payload?.message || '';
-    }catch(_){ /* La risposta potrebbe non contenere JSON. */ }
-    const normalized=String(serverMessage).toLowerCase();
-    if(normalized.includes('capienza raggiunta') || normalized.includes('posti esauriti')){
-      throw new Error("Mi dispiace, il gruppo ha raggiunto la capienza massima. Scegli un'altra lezione.");
-    }
-    if(normalized.includes('hai già una richiesta')){
-      throw new Error('Hai già inviato una richiesta per questo gruppo.');
-    }
-    throw new Error(serverMessage || error.message || 'Errore di comunicazione con il server.');
+      if(response && typeof response.text==='function'){
+        const raw=await response.text();
+        try{const payload=JSON.parse(raw);serverMessage=payload?.error||payload?.message||payload?.details||raw;}
+        catch(_){serverMessage=raw;}
+      }else if(response && typeof response==='object'){
+        serverMessage=response.error||response.message||'';
+      }
+    }catch(_){ /* La risposta potrebbe non contenere un corpo leggibile. */ }
+    const friendly=friendlyBookingError(serverMessage,status);
+    throw new Error(friendly || error.message || 'Errore di comunicazione con il server.');
   }
   if(data?.error){
-    const normalized=String(data.error).toLowerCase();
-    if(normalized.includes('capienza raggiunta') || normalized.includes('posti esauriti')) throw new Error("Mi dispiace, il gruppo ha raggiunto la capienza massima. Scegli un'altra lezione.");
-    if(normalized.includes('hai già una richiesta')) throw new Error('Hai già inviato una richiesta per questo gruppo.');
-    throw new Error(data.error);
+    const friendly=friendlyBookingError(data.error,200);
+    throw new Error(friendly || data.error);
   }
   return data;
 }
