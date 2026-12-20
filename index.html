@@ -66,6 +66,7 @@
 <input id="adminPassword" type="password" placeholder="Password" autocomplete="current-password">
 </div>
 <button class="primary" style="width:100%" id="loginButton" onclick="login()">Entra</button>
+<button class="outline hidden" id="forgotTeacherPasswordButton" style="width:100%;margin-top:8px" onclick="requestTeacherPasswordReset()">Hai dimenticato la password?</button>
 <button class="outline" id="showRegistrationButton" style="width:100%;margin-top:9px" onclick="showRegistration(true)">REGISTRATI</button>
 <button class="outline hidden" id="showTeacherRegistrationButton" style="width:100%;margin-top:9px" onclick="showTeacherRegistration(true)">REGISTRATI COME INSEGNANTE</button>
 <div id="registrationPanel" class="hidden">
@@ -89,6 +90,14 @@
  <button class="primary" style="width:100%" onclick="submitTeacherRegistration()">Invia richiesta</button>
  <button class="outline" style="width:100%;margin-top:8px" onclick="showTeacherRegistration(false)">Torna all'accesso</button>
  <p id="teacherRegistrationMessage" class="note"></p>
+</div>
+<div id="teacherPasswordResetPanel" class="hidden">
+ <div class="eyebrow" style="margin-top:18px">REIMPOSTA PASSWORD</div>
+ <p class="meta">Inserisci una nuova password per il tuo account insegnante.</p>
+ <input id="teacherNewPassword" type="password" minlength="8" autocomplete="new-password" placeholder="Nuova password (minimo 8 caratteri)">
+ <input id="teacherNewPasswordConfirm" type="password" minlength="8" autocomplete="new-password" placeholder="Conferma nuova password">
+ <button class="primary" style="width:100%" onclick="saveTeacherNewPassword()">Salva nuova password</button>
+ <p id="teacherPasswordResetMessage" class="note"></p>
 </div>
 <p id="loginError" class="note" style="color:var(--red)"></p>
 </section>
@@ -186,13 +195,27 @@
 const SUPABASE_URL = 'https://pdvbujmoipccciacjotq.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_uKIMd4v1ZVZwc7gyl-JYdA_qAY_X_SK';
 const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+supabaseClient.auth.onAuthStateChange((event) => {
+  if (event === 'PASSWORD_RECOVERY') {
+    document.getElementById('loginView').classList.remove('hidden');
+    document.getElementById('appView').classList.add('hidden');
+    document.getElementById('teacherPasswordResetPanel').classList.remove('hidden');
+    document.getElementById('studentLoginFields').classList.add('hidden');
+    document.getElementById('adminLoginFields').classList.add('hidden');
+    document.getElementById('loginButton').classList.add('hidden');
+    document.getElementById('forgotTeacherPasswordButton').classList.add('hidden');
+    document.getElementById('showTeacherRegistrationButton').classList.add('hidden');
+    document.getElementById('loginTitle').textContent = 'Reimposta password';
+    document.getElementById('loginDesc').textContent = 'Scegli una nuova password per il tuo account.';
+  }
+});
 const days=['Lunedì','Martedì','Mercoledì','Giovedì','Venerdì','Sabato','Domenica'];
 let role='student',logged=false,selectedDay='Lunedì',currentUser='',lessons=[],bookings=[];
 let studentToken='';
 let monthlyCalendars=[];
 let calendarLoadError='';
 
-function showRole(r){role=r;showRegistration(false);showTeacherRegistration(false);document.getElementById('showRegistrationButton').classList.toggle('hidden',r!=='student');document.getElementById('showTeacherRegistrationButton').classList.toggle('hidden',r!=='teacher');document.getElementById('studentTab').classList.toggle('active',r==='student');document.getElementById('adminTab').classList.toggle('active',r==='admin');document.getElementById('teacherTab').classList.toggle('active',r==='teacher');document.getElementById('loginTitle').textContent=r==='student'?'Benvenuto':r==='admin'?'Accesso direzione':'Accesso insegnanti';document.getElementById('loginDesc').textContent=r==='student'?'Inserisci il tuo codice personale per vedere le lezioni.':r==='admin'?'Inserisci email e password della Direzione.':'Inserisci email e password del tuo account insegnante.';document.getElementById('studentLoginFields').classList.toggle('hidden',r!=='student');document.getElementById('adminLoginFields').classList.toggle('hidden',r==='student');document.getElementById('adminEmail').placeholder=r==='teacher'?'Email insegnante':'Email Direzione';document.getElementById('loginError').textContent='';}
+function showRole(r){role=r;showRegistration(false);showTeacherRegistration(false);document.getElementById('showRegistrationButton').classList.toggle('hidden',r!=='student');document.getElementById('showTeacherRegistrationButton').classList.toggle('hidden',r!=='teacher');document.getElementById('forgotTeacherPasswordButton').classList.toggle('hidden',r!=='teacher');document.getElementById('teacherPasswordResetPanel').classList.add('hidden');document.getElementById('loginButton').classList.remove('hidden');document.getElementById('studentTab').classList.toggle('active',r==='student');document.getElementById('adminTab').classList.toggle('active',r==='admin');document.getElementById('teacherTab').classList.toggle('active',r==='teacher');document.getElementById('loginTitle').textContent=r==='student'?'Benvenuto':r==='admin'?'Accesso direzione':'Accesso insegnanti';document.getElementById('loginDesc').textContent=r==='student'?'Inserisci il tuo codice personale per vedere le lezioni.':r==='admin'?'Inserisci email e password della Direzione.':'Inserisci email e password del tuo account insegnante.';document.getElementById('studentLoginFields').classList.toggle('hidden',r!=='student');document.getElementById('adminLoginFields').classList.toggle('hidden',r==='student');document.getElementById('adminEmail').placeholder=r==='teacher'?'Email insegnante':'Email Direzione';document.getElementById('loginError').textContent='';}
 async function bookingApi(action,extra={}){
   let token=studentToken;
   if(role==='admin'){
@@ -245,6 +268,28 @@ async function refreshData(){
   lessons=(data.lessons||[]).map(l=>({...l,day:l.day||days[(l.dayOfWeek||0)-1]||'',time:l.time||''}));
   bookings=(data.bookings||[]).map(b=>({...b,lessonId:b.lessonId??b.lesson_id,name:b.name||(role==='student'?currentUser:'Allievo')}));
 }
+async function requestTeacherPasswordReset(){
+ const email=document.getElementById('adminEmail').value.trim().toLowerCase();
+ const box=document.getElementById('loginError');
+ if(!email){box.textContent='Inserisci prima la tua email.';return;}
+ box.textContent='Invio del link in corso...';
+ try{
+  const redirectTo=window.location.origin+window.location.pathname;
+  const {error}=await supabaseClient.auth.resetPasswordForEmail(email,{redirectTo});
+  if(error)throw error;
+  box.textContent='Se l’indirizzo è associato a un account, riceverai un’email con il link per reimpostare la password.';
+ }catch(e){box.textContent='Errore: '+(e.message||'impossibile inviare il link.');}
+}
+async function saveTeacherNewPassword(){
+ const password=document.getElementById('teacherNewPassword').value;
+ const confirm=document.getElementById('teacherNewPasswordConfirm').value;
+ const box=document.getElementById('teacherPasswordResetMessage');
+ if(password.length<8){box.textContent='La password deve contenere almeno 8 caratteri.';return;}
+ if(password!==confirm){box.textContent='Le password non coincidono.';return;}
+ box.textContent='Aggiornamento in corso...';
+ try{const {error}=await supabaseClient.auth.updateUser({password});if(error)throw error;await supabaseClient.auth.signOut();document.getElementById('teacherPasswordResetPanel').classList.add('hidden');document.getElementById('studentLoginFields').classList.add('hidden');document.getElementById('adminLoginFields').classList.remove('hidden');document.getElementById('loginButton').classList.remove('hidden');document.getElementById('loginTitle').textContent='Password aggiornata';document.getElementById('loginDesc').textContent='Ora puoi accedere con la nuova password.';box.textContent='Password modificata correttamente. Seleziona INSEGNANTI e accedi.';}catch(e){box.textContent='Errore: '+(e.message||'impossibile aggiornare la password.');}
+}
+
 async function login(){
   const errorBox=document.getElementById('loginError');errorBox.textContent='Verifica accesso in corso...';
   try{
@@ -675,7 +720,11 @@ async function loadTeachers(publicView=false){
  target.innerHTML='<div class="card empty">Caricamento...</div>';
  const {data,error}=await supabaseClient.from('teacher_profiles').select('id,full_name,team_role,bio,photo_path,active').eq('active',true).order('full_name');
  if(error){target.innerHTML='<div class="card empty">Errore caricamento: '+escapeHtml(error.message)+'</div>';return;}
- const cards=(data||[]).map(t=>{const url=t.photo_path?supabaseClient.storage.from('teacher-photos').getPublicUrl(t.photo_path).data.publicUrl:'';return `<article class="card">${url?`<img src="${url}" style="width:100%;height:230px;object-fit:cover;border-radius:12px" alt="${escapeHtml(t.full_name)}">`:'<div class="calendar-empty">Foto non ancora caricata</div>'}<h3 style="margin-top:12px">${escapeHtml(t.full_name)}</h3><div class="pill">${escapeHtml(t.team_role||'Teacher')}</div><p class="meta" style="white-space:pre-wrap">${escapeHtml(t.bio||'Biografia in aggiornamento.')}</p>${publicView?'':`<div class="formrow"><input id="teamrole-${t.id}" value="${escapeHtml(t.team_role||'Teacher')}" placeholder="Ruolo nel team"><button class="outline" onclick="saveTeacherRole('${t.id}')">Salva ruolo</button></div><button class="outline" onclick="deactivateTeacher('${t.id}')">Disattiva account</button>`}</article>`;}).join('');
+ const cards=(data||[]).map(t=>{
+  const url=t.photo_path?supabaseClient.storage.from('teacher-photos').getPublicUrl(t.photo_path).data.publicUrl:'';
+  if(publicView)return `<article class="card">${url?`<img src="${url}" style="width:100%;height:230px;object-fit:cover;border-radius:12px" alt="${escapeHtml(t.full_name)}">`:'<div class="calendar-empty">Foto non ancora caricata</div>'}<h3 style="margin-top:12px">${escapeHtml(t.full_name)}</h3><div class="pill">${escapeHtml(t.team_role||'Teacher')}</div><p class="meta" style="white-space:pre-wrap">${escapeHtml(t.bio||'Biografia in aggiornamento.')}</p></article>`;
+  return `<article class="card">${url?`<img src="${url}" style="width:100%;height:190px;object-fit:cover;border-radius:12px" alt="${escapeHtml(t.full_name)}">`:'<div class="calendar-empty">Foto non ancora caricata</div>'}<h3 style="margin-top:12px">Modifica profilo</h3><div class="meta">${escapeHtml(t.full_name)}</div><input id="teamname-${t.id}" value="${escapeHtml(t.full_name)}" placeholder="Nome e cognome" style="margin-top:8px"><input id="teamrole-${t.id}" value="${escapeHtml(t.team_role||'Teacher')}" placeholder="Ruolo nel team" style="margin-top:8px"><textarea id="teambio-${t.id}" rows="4" style="width:100%;padding:12px;border:1px solid var(--line);border-radius:10px;margin-top:8px" placeholder="Biografia">${escapeHtml(t.bio||'')}</textarea><label class="meta" style="display:block;margin-top:8px">Sostituisci foto</label><input id="teamphoto-${t.id}" type="file" accept="image/jpeg,image/png"><button class="primary" style="margin-top:8px" onclick="saveTeacherAdminProfile('${t.id}')">Salva profilo</button><button class="outline" style="margin-top:8px" onclick="deactivateTeacher('${t.id}')">Disattiva account</button></article>`;
+ }).join('');
  target.innerHTML=cards||'<div class="card empty">Nessun insegnante inserito.</div>';
 }
 async function createTeacher(){
@@ -689,6 +738,22 @@ async function createTeacher(){
 }
 async function saveTeacherProfile(){
  const message=document.getElementById('teacherSaveMessage');message.textContent='Salvataggio...';try{const updates={bio:document.getElementById('teacherOwnBio').value.trim()};const file=document.getElementById('teacherOwnPhoto').files[0];if(file){if(!['image/jpeg','image/png'].includes(file.type))throw new Error('Carica una foto JPG o PNG.');const path=window.currentTeacher.id+'/'+Date.now()+'-'+file.name.replace(/[^a-zA-Z0-9._-]/g,'_');const {error:up}=await supabaseClient.storage.from('teacher-photos').upload(path,file,{contentType:file.type});if(up)throw up;updates.photo_path=path;}const {error}=await supabaseClient.from('teacher_profiles').update(updates).eq('id',window.currentTeacher.id);if(error)throw error;window.currentTeacher={...window.currentTeacher,...updates};message.textContent='Profilo aggiornato correttamente.';}catch(e){message.textContent='Errore: '+e.message;}}
+async function saveTeacherAdminProfile(id){
+ try{
+  const full_name=document.getElementById('teamname-'+id).value.trim();
+  const team_role=document.getElementById('teamrole-'+id).value.trim()||'Teacher';
+  const bio=document.getElementById('teambio-'+id).value.trim();
+  const file=document.getElementById('teamphoto-'+id).files[0];
+  if(!full_name){alert('Inserisci il nome e cognome.');return;}
+  let photo_path;
+  if(file){if(!['image/jpeg','image/png'].includes(file.type))throw new Error('Carica una foto JPG o PNG.');const path=id+'/'+Date.now()+'-'+file.name.replace(/[^a-zA-Z0-9._-]/g,'_');const {error:up}=await supabaseClient.storage.from('teacher-photos').upload(path,file,{contentType:file.type});if(up)throw up;photo_path=path;}
+  const {data:sessionData}=await supabaseClient.auth.getSession();
+  const body={action:'update_profile',id,full_name,team_role,bio};if(photo_path)body.photo_path=photo_path;
+  const {data,error}=await supabaseClient.functions.invoke('manage-teacher',{body,headers:{Authorization:'Bearer '+sessionData.session.access_token}});
+  if(error)throw error;if(!data?.success)throw new Error(data?.error||'Salvataggio non riuscito.');
+  alert('Profilo insegnante aggiornato correttamente.');await loadTeachers();
+ }catch(e){alert('Errore: '+(e.message||'salvataggio non riuscito'));}
+}
 async function saveTeacherRole(id){const value=document.getElementById('teamrole-'+id).value.trim();if(!value){alert('Inserisci un ruolo.');return;}try{const {data:sessionData}=await supabaseClient.auth.getSession();const {data,error}=await supabaseClient.functions.invoke('manage-teacher',{body:{action:'set_role',id,team_role:value},headers:{Authorization:'Bearer '+sessionData.session.access_token}});if(error)throw error;if(!data?.success)throw new Error(data?.error||'Salvataggio non riuscito.');await loadTeachers();}catch(e){alert('Errore: '+(e.message||'salvataggio non riuscito'));}}
 async function deactivateTeacher(id){if(!confirm('Disattivare questo insegnante? Non potrà più accedere all’area insegnanti.'))return;try{const {data:sessionData}=await supabaseClient.auth.getSession();const {data,error}=await supabaseClient.functions.invoke('manage-teacher',{body:{action:'deactivate',id},headers:{Authorization:'Bearer '+sessionData.session.access_token}});if(error)throw error;if(!data?.success)throw new Error(data?.error||'Operazione non riuscita.');await loadTeachers();}catch(e){alert('Errore: '+(e.message||'operazione non riuscita'));}}
 
