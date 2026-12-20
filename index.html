@@ -60,9 +60,9 @@
 .student-welcome-copy h2{margin:0;font-size:clamp(20px,3vw,26px);font-weight:650;letter-spacing:-.02em}
 .student-welcome-copy p{margin:4px 0 0;color:var(--muted);font-size:12px}
 .student-photo-status{font-size:11px;color:var(--muted);margin:7px 0 0}
-.student-life-quote{text-align:center;color:#8a8175;margin:28px auto 10px;padding:18px 12px 10px;max-width:620px}
+.student-life-quote{text-align:center;color:#0047AB;margin:2px auto 12px;padding:4px 12px 2px;max-width:620px}
 .student-life-quote blockquote{margin:0;font-family:"Segoe Script","Brush Script MT","Apple Chancery","URW Chancery L",cursive;font-style:italic;font-weight:400;font-size:clamp(19px,3vw,24px);line-height:1.55;letter-spacing:.015em}
-.student-life-quote cite{display:block;margin-top:7px;font-family:Georgia,serif;font-size:12px;font-style:normal;letter-spacing:.12em;color:#a18d70}
+.student-life-quote cite{display:block;margin-top:7px;font-family:Georgia,serif;font-size:12px;font-style:normal;letter-spacing:.12em;color:#0047AB}
 @media(max-width:560px){.student-welcome{gap:13px;padding:15px}.student-avatar-wrap,.student-avatar,.student-avatar-placeholder{width:64px;height:64px;flex-basis:64px}.student-avatar-placeholder{font-size:25px}}
 
 </style>
@@ -120,6 +120,11 @@
 <section id="appView" class="hidden">
 <div class="hero"><div class="eyebrow">ARTHUR MURRAY MILANO</div><h1 id="pageTitle">Le tue lezioni</h1><p class="sub" id="pageSub">Scegli una lezione e invia la richiesta di prenotazione.</p></div>
 <div id="studentView" class="hidden">
+<div class="student-life-quote">
+  <blockquote>“Mentre la tua vita scorre, ricordati di viverla”</blockquote>
+  <cite>A. SCHIAVO</cite>
+</div>
+
 <div class="student-welcome">
   <div class="student-avatar-wrap">
     <img id="studentAvatarImage" class="student-avatar hidden" alt="Foto profilo allievo">
@@ -140,10 +145,6 @@
   <button class="student-tile student-tile-rejected" onclick="showStudentSection('rejected')"><span>↩</span><strong>Appuntamenti rifiutati</strong><small>Richieste non approvate</small></button>
   <button class="student-tile student-tile-events" onclick="showStudentSection('events')"><span>🎉</span><strong>Prossimi eventi</strong><small>Stage, feste e appuntamenti speciali</small></button>
   <button class="student-tile student-tile-calendar" onclick="showStudentSection('team')"><span>🤝</span><strong>Il Team</strong><small>Conosci i nostri insegnanti</small></button>
-</div>
-<div class="student-life-quote">
-  <blockquote>“Mentre la tua vita scorre, ricordati di viverla”</blockquote>
-  <cite>A. SCHIAVO</cite>
 </div>
 <div id="studentSection-calendar" class="student-section hidden">
   <div class="sectionhead"><h2>Calendario mensile</h2><button class="back-dashboard" onclick="showStudentSection('home')">← Area personale</button></div>
