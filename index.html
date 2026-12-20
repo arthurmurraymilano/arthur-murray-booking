@@ -142,7 +142,7 @@
   <div class="admin-panel-head"><h2>Gestione eventi</h2><button class="back-dashboard" onclick="showAdminSection('home')">← Dashboard</button></div>
   <div class="card section-accent-calendar">
     <p class="meta">Inserisci gli eventi della scuola e carica la locandina in JPG o PNG. Gli allievi li vedranno divisi per mese.</p>
-    <div class="calendar-toolbar"><label class="meta" for="eventTitle">Titolo evento</label><input id="eventTitle" type="text" maxlength="120" placeholder="Es. Festa di Natale / Stage Salsa"><label class="meta" for="eventMonth">Mese</label><input id="eventMonth" type="month"><input id="eventFile" type="file" accept="image/jpeg,image/png"><button class="primary" onclick="uploadSchoolEvent()">Pubblica evento</button></div>
+    <div class="calendar-toolbar"><label class="meta" for="eventTitle">Titolo evento</label><input id="eventTitle" type="text" maxlength="120" placeholder="Es. Festa di Natale / Stage Salsa"><label class="meta" for="eventMonth">Data evento</label><input id="eventMonth" type="date"><input id="eventFile" type="file" accept="image/jpeg,image/png"><button class="primary" onclick="uploadSchoolEvent()">Pubblica evento</button></div>
     <p id="eventUploadMessage" class="note"></p><div id="adminEventsList"></div>
   </div>
 </div>
@@ -463,7 +463,7 @@ async function uploadSchoolEvent(){
     const user=sessionData.session?.user;if(!user)throw new Error('Sessione Direzione non valida.');
     const ext=file.type==='image/png'?'png':'jpg',path=`events/${month}/${crypto.randomUUID()}.${ext}`;
     const {error:uploadError}=await supabaseClient.storage.from('monthly-calendars').upload(path,file,{contentType:file.type,upsert:false});if(uploadError)throw uploadError;
-    const {error:saveError}=await supabaseClient.from('school_events').insert({title,event_month:month+'-01',storage_path:path,original_name:file.name,uploaded_by:user.id});
+    const {error:saveError}=await supabaseClient.from('school_events').insert({title,event_month:month,storage_path:path,original_name:file.name,uploaded_by:user.id});
     if(saveError){await supabaseClient.storage.from('monthly-calendars').remove([path]);throw saveError;}
     document.getElementById('eventTitle').value='';document.getElementById('eventFile').value='';
     message.textContent='Evento pubblicato correttamente.';
