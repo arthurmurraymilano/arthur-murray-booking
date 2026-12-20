@@ -52,7 +52,7 @@
 </style>
 </head>
 <body>
-<header class="top"><div class="topin"><div class="brand">ARTHUR MURRAY<span>MILANO · BOOKING</span></div><div class="switch"><button id="studentTab" class="active" onclick="showRole('student')">AREA ALLIEVI</button><button id="adminTab" onclick="showRole('admin')">DIREZIONE</button></div></div></header>
+<header class="top"><div class="topin"><div class="brand">ARTHUR MURRAY<span>MILANO · BOOKING</span></div><div class="switch"><button id="studentTab" class="active" onclick="showRole('student')">AREA ALLIEVI</button><button id="adminTab" onclick="showRole('admin')">DIREZIONE</button><button id="teacherTab" onclick="showRole('teacher')">INSEGNANTI</button></div></div></header>
 <main class="wrap">
 <section id="loginView" class="login">
 <div class="eyebrow">ACCESSO RISERVATO</div>
@@ -88,6 +88,7 @@
   <button class="student-tile student-tile-confirmed" onclick="showStudentSection('confirmed')"><span>✓</span><strong>Appuntamenti confermati</strong><small>Lezioni approvate dalla Direzione</small></button>
   <button class="student-tile student-tile-rejected" onclick="showStudentSection('rejected')"><span>↩</span><strong>Appuntamenti rifiutati</strong><small>Richieste non approvate</small></button>
   <button class="student-tile student-tile-events" onclick="showStudentSection('events')"><span>🎉</span><strong>Prossimi eventi</strong><small>Stage, feste e appuntamenti speciali</small></button>
+  <button class="student-tile student-tile-calendar" onclick="showStudentSection('team')"><span>🤝</span><strong>Il Team</strong><small>Conosci i nostri insegnanti</small></button>
 </div>
 <div id="studentSection-calendar" class="student-section hidden">
   <div class="sectionhead"><h2>Calendario mensile</h2><button class="back-dashboard" onclick="showStudentSection('home')">← Area personale</button></div>
@@ -100,6 +101,7 @@
 <div id="studentSection-confirmed" class="student-section hidden"><div class="sectionhead"><h2>Appuntamenti confermati</h2><button class="back-dashboard" onclick="showStudentSection('home')">← Area personale</button></div><div class="card" id="studentConfirmedList"></div></div>
 <div id="studentSection-rejected" class="student-section hidden"><div class="sectionhead"><h2>Appuntamenti rifiutati</h2><button class="back-dashboard" onclick="showStudentSection('home')">← Area personale</button></div><div class="card" id="studentRejectedList"></div></div>
 <div id="studentSection-events" class="student-section hidden"><div class="sectionhead"><h2>Prossimi eventi</h2><button class="back-dashboard" onclick="showStudentSection('home')">← Area personale</button></div><div id="studentEventsList"></div></div>
+<div id="studentSection-team" class="student-section hidden"><div class="sectionhead"><h2>Il Team</h2><button class="back-dashboard" onclick="showStudentSection('home')">← Area personale</button></div><div class="grid" id="publicTeacherList"></div></div>
 <div id="studentBookingArea">
 <div class="sectionhead"><h2>Calendario settimanale</h2><span class="pill">Settimana tipo</span></div><div class="week" id="studentDays"></div><div class="sectionhead"><h2>Lezioni disponibili</h2><span class="meta" id="weekLabel"></span></div><div class="grid" id="lessonCards"></div><div class="sectionhead"><h2>Le mie richieste</h2></div><div class="card" id="myBookings"></div>
 </div></div>
@@ -113,6 +115,7 @@
     <button class="admin-tile tile-groups" onclick="showAdminSection('groups')"><span class="tile-icon">💃</span><strong>Gruppi e lezioni</strong><small>Orari, capienza e disponibilità</small></button>
     <button class="admin-tile tile-calendar" onclick="showAdminSection('calendar')"><span class="tile-icon">🗓️</span><strong>Calendari mensili</strong><small>Caricamento, anteprima e archivio</small></button>
     <button class="admin-tile tile-events" onclick="showAdminSection('events')"><span class="tile-icon">🎉</span><strong>Prossimi eventi</strong><small>Locandine, mese e archivio eventi</small></button>
+    <button class="admin-tile tile-students" onclick="showAdminSection('team')"><span class="tile-icon">🤝</span><strong>Il Team</strong><small>Crea e gestisci gli insegnanti</small></button>
   </div>
   <div class="sectionhead"><h2>Richieste da approvare</h2><span class="pill gold">Approvazione manuale</span></div>
   <div class="card" id="pendingList"></div>
@@ -146,11 +149,17 @@
     <p id="eventUploadMessage" class="note"></p><div id="adminEventsList"></div>
   </div>
 </div>
+<div id="adminSection-team" class="admin-panel hidden">
+ <div class="admin-panel-head"><h2>Gestione insegnanti</h2><button class="back-dashboard" onclick="showAdminSection('home')">← Dashboard</button></div>
+ <div class="card"><h3>Nuovo insegnante</h3><div class="formrow"><input id="teacherName" placeholder="Nome e cognome"><input id="teacherEmail" type="email" placeholder="Email di accesso"><input id="teacherPassword" type="password" placeholder="Password iniziale"></div><div class="formrow"><input id="teacherBio" placeholder="Biografia iniziale"><input id="teacherPhoto" type="file" accept="image/jpeg,image/png"></div><button class="primary" onclick="createTeacher()">Crea insegnante</button><p class="note" id="teacherAdminMessage"></p></div>
+ <div class="sectionhead"><h2>Insegnanti registrati</h2><button class="outline" onclick="loadTeachers()">Aggiorna</button></div><div class="grid" id="adminTeacherList"></div>
+</div>
 <div id="adminSection-calendar" class="admin-panel hidden">
   <div class="admin-panel-head"><h2>Calendari mensili</h2><button class="back-dashboard" onclick="showAdminSection('home')">← Dashboard</button></div>
   <div class="card section-accent-calendar"><p class="meta">Carica il calendario del mese. Se esiste già un calendario per quel mese, verrà sostituito.</p><div class="calendar-toolbar"><label class="meta" for="adminCalendarMonth">Mese</label><input id="adminCalendarMonth" type="month"><input id="adminCalendarFile" type="file" accept="image/jpeg,image/png"><button class="primary" onclick="uploadMonthlyCalendar()">Carica calendario</button></div><p id="calendarUploadMessage" class="note"></p><div id="adminCalendarList"></div></div>
 </div>
 </div>
+<div id="teacherView" class="hidden"><div class="card"><h2>Il mio profilo</h2><p class="meta">Puoi modificare esclusivamente la tua foto e la tua biografia.</p><div class="formrow"><input id="teacherOwnPhoto" type="file" accept="image/jpeg,image/png"></div><textarea id="teacherOwnBio" rows="5" style="width:100%;padding:12px;border:1px solid var(--line);border-radius:10px" placeholder="La tua biografia"></textarea><div class="actions" style="margin-top:10px"><button class="primary" onclick="saveTeacherProfile()">Salva modifiche</button></div><p id="teacherSaveMessage" class="note"></p></div></div>
 <div style="display:flex;justify-content:flex-end;margin-top:20px"><button class="outline" onclick="logout()">Esci</button></div>
 </section>
 <div id="calendarLightbox" class="lightbox hidden" onclick="closeCalendarLightbox()">
@@ -170,7 +179,7 @@ let studentToken='';
 let monthlyCalendars=[];
 let calendarLoadError='';
 
-function showRole(r){role=r;showRegistration(false);document.getElementById('showRegistrationButton').classList.toggle('hidden',r!=='student');document.getElementById('studentTab').classList.toggle('active',r==='student');document.getElementById('adminTab').classList.toggle('active',r==='admin');document.getElementById('loginTitle').textContent=r==='student'?'Benvenuto':'Accesso direzione';document.getElementById('loginDesc').textContent=r==='student'?'Inserisci il tuo codice personale per vedere le lezioni.':'Inserisci email e password della Direzione.';document.getElementById('studentLoginFields').classList.toggle('hidden',r!=='student');document.getElementById('adminLoginFields').classList.toggle('hidden',r!=='admin');document.getElementById('loginError').textContent='';}
+function showRole(r){role=r;showRegistration(false);document.getElementById('showRegistrationButton').classList.toggle('hidden',r!=='student');document.getElementById('studentTab').classList.toggle('active',r==='student');document.getElementById('adminTab').classList.toggle('active',r==='admin');document.getElementById('teacherTab').classList.toggle('active',r==='teacher');document.getElementById('loginTitle').textContent=r==='student'?'Benvenuto':r==='admin'?'Accesso direzione':'Accesso insegnanti';document.getElementById('loginDesc').textContent=r==='student'?'Inserisci il tuo codice personale per vedere le lezioni.':r==='admin'?'Inserisci email e password della Direzione.':'Inserisci email e password del tuo account insegnante.';document.getElementById('studentLoginFields').classList.toggle('hidden',r!=='student');document.getElementById('adminLoginFields').classList.toggle('hidden',r==='student');document.getElementById('adminEmail').placeholder=r==='teacher'?'Email insegnante':'Email Direzione';document.getElementById('loginError').textContent='';}
 async function bookingApi(action,extra={}){
   let token=studentToken;
   if(role==='admin'){
@@ -226,13 +235,19 @@ async function refreshData(){
 async function login(){
   const errorBox=document.getElementById('loginError');errorBox.textContent='Verifica accesso in corso...';
   try{
-    if(role==='admin'){
+    if(role==='admin'||role==='teacher'){
       const email=document.getElementById('adminEmail').value.trim(),password=document.getElementById('adminPassword').value;
       const {data,error}=await supabaseClient.auth.signInWithPassword({email,password});if(error)throw error;
-      const {data:profile,error:profileError}=await supabaseClient.from('profiles').select('full_name,role,active').eq('id',data.user.id).single();
-      if(profileError)throw new Error('Errore nella lettura del profilo: '+profileError.message);
-      if(!profile||profile.role!=='admin'||!profile.active){await supabaseClient.auth.signOut();throw new Error('Account non autorizzato alla Direzione.');}
-      currentUser=profile.full_name||'Direzione';logged=true;
+      if(role==='admin'){
+        const {data:profile,error:profileError}=await supabaseClient.from('profiles').select('full_name,role,active').eq('id',data.user.id).single();
+        if(profileError)throw new Error('Errore nella lettura del profilo: '+profileError.message);
+        if(!profile||profile.role!=='admin'||!profile.active){await supabaseClient.auth.signOut();throw new Error('Account non autorizzato alla Direzione.');}
+        currentUser=profile.full_name||'Direzione';logged=true;
+      }else{
+        const {data:tp,error:te}=await supabaseClient.from('teacher_profiles').select('id,full_name,bio,photo_path,active').eq('id',data.user.id).single();
+        if(te||!tp||!tp.active){await supabaseClient.auth.signOut();throw new Error('Account insegnante non attivo. Contatta la Direzione.');}
+        currentUser=tp.full_name;window.currentTeacher=tp;logged=true;
+      }
     }else{
       const code=document.getElementById('accessCode').value.trim().toUpperCase();
       const {data,error}=await supabaseClient.functions.invoke('student-login',{body:{code}});
@@ -240,11 +255,9 @@ async function login(){
       currentUser=data.student.name;window.currentStudentId=data.student.id;studentToken=data.token||'';
       if(!studentToken)throw new Error('Accesso non completato: manca il token personale.');logged=true;
     }
-    await refreshData();
-    await loadCalendars();
-    await loadSchoolEvents();
+    if(role!=='teacher'){await refreshData();await loadCalendars();await loadSchoolEvents();}
     document.getElementById('loginView').classList.add('hidden');document.getElementById('appView').classList.remove('hidden');
-    if(role==='admin'){await loadStudents();await loadRegistrationRequests();}render();
+    if(role==='admin'){await loadStudents();await loadRegistrationRequests();}if(role==='teacher'){document.getElementById('studentView').classList.add('hidden');document.getElementById('adminView').classList.add('hidden');document.getElementById('teacherView').classList.remove('hidden');document.getElementById('pageTitle').textContent='Area insegnante';document.getElementById('pageSub').textContent='Gestisci il tuo profilo.';document.getElementById('teacherOwnBio').value=window.currentTeacher.bio||'';}else{document.getElementById('teacherView').classList.add('hidden');render();}
   }catch(err){errorBox.textContent=err.message||'Errore durante l’accesso.';}
 }
 
@@ -423,12 +436,13 @@ async function loadSchoolEvents(){
 function showStudentSection(section){
   const home=section==='home';
   document.getElementById('studentBookingArea')?.classList.toggle('hidden',!home);
-  ['calendar','confirmed','rejected','events'].forEach(name=>{
+  ['calendar','confirmed','rejected','events','team'].forEach(name=>{
     document.getElementById('studentSection-'+name)?.classList.toggle('hidden',section!==name);
   });
   if(section==='calendar')renderStudentCalendar();
   if(section==='confirmed'||section==='rejected')renderStudentBookingLists();
   if(section==='events')renderStudentEvents();
+  if(section==='team')loadTeachers(true);
   window.scrollTo({top:0,behavior:'smooth'});
 }
 function renderStudentBookingLists(){
@@ -591,10 +605,31 @@ function closeCalendarLightbox(){
   document.getElementById('calendarLightboxImage').src='';
 }
 
+async function loadTeachers(publicView=false){
+ const target=document.getElementById(publicView?'publicTeacherList':'adminTeacherList'); if(!target)return;
+ target.innerHTML='<div class="card empty">Caricamento...</div>';
+ const {data,error}=await supabaseClient.from('teacher_profiles').select('id,full_name,bio,photo_path,active').eq('active',true).order('full_name');
+ if(error){target.innerHTML='<div class="card empty">Errore caricamento: '+escapeHtml(error.message)+'</div>';return;}
+ const cards=(data||[]).map(t=>{const url=t.photo_path?supabaseClient.storage.from('teacher-photos').getPublicUrl(t.photo_path).data.publicUrl:'';return `<article class="card">${url?`<img src="${url}" style="width:100%;height:230px;object-fit:cover;border-radius:12px" alt="${escapeHtml(t.full_name)}">`:'<div class="calendar-empty">Foto non ancora caricata</div>'}<h3 style="margin-top:12px">${escapeHtml(t.full_name)}</h3><p class="meta" style="white-space:pre-wrap">${escapeHtml(t.bio||'Biografia in aggiornamento.')}</p>${publicView?'':`<button class="outline" onclick="deactivateTeacher('${t.id}')">Disattiva account</button>`}</article>`;}).join('');
+ target.innerHTML=cards||'<div class="card empty">Nessun insegnante inserito.</div>';
+}
+async function createTeacher(){
+ const message=document.getElementById('teacherAdminMessage'); const full_name=document.getElementById('teacherName').value.trim(),email=document.getElementById('teacherEmail').value.trim(),password=document.getElementById('teacherPassword').value,bio=document.getElementById('teacherBio').value.trim(),file=document.getElementById('teacherPhoto').files[0];
+ if(!full_name||!email||password.length<8){message.textContent='Inserisci nome, email e password di almeno 8 caratteri.';return;}
+ message.textContent='Creazione account in corso...';
+ try{const {data:session}=await supabaseClient.auth.getSession();const {data,error}=await supabaseClient.functions.invoke('create-teacher',{body:{full_name,email,password,bio},headers:{Authorization:'Bearer '+session.session.access_token}});if(error)throw error;if(!data?.success)throw new Error(data?.error||'Creazione non riuscita.');
+ if(file){const path=data.id+'/'+Date.now()+'-'+file.name.replace(/[^a-zA-Z0-9._-]/g,'_');const {error:up}=await supabaseClient.storage.from('teacher-photos').upload(path,file,{contentType:file.type});if(up)throw up;const {error:upd}=await supabaseClient.from('teacher_profiles').update({photo_path:path}).eq('id',data.id);if(upd)throw upd;}
+ message.textContent='Insegnante creato. Comunica email e password in modo sicuro.';['teacherName','teacherEmail','teacherPassword','teacherBio','teacherPhoto'].forEach(id=>document.getElementById(id).value='');await loadTeachers();
+ }catch(e){message.textContent='Errore: '+(e.message||'creazione non riuscita');}
+}
+async function saveTeacherProfile(){
+ const message=document.getElementById('teacherSaveMessage');message.textContent='Salvataggio...';try{const updates={bio:document.getElementById('teacherOwnBio').value.trim()};const file=document.getElementById('teacherOwnPhoto').files[0];if(file){if(!['image/jpeg','image/png'].includes(file.type))throw new Error('Carica una foto JPG o PNG.');const path=window.currentTeacher.id+'/'+Date.now()+'-'+file.name.replace(/[^a-zA-Z0-9._-]/g,'_');const {error:up}=await supabaseClient.storage.from('teacher-photos').upload(path,file,{contentType:file.type});if(up)throw up;updates.photo_path=path;}const {error}=await supabaseClient.from('teacher_profiles').update(updates).eq('id',window.currentTeacher.id);if(error)throw error;window.currentTeacher={...window.currentTeacher,...updates};message.textContent='Profilo aggiornato correttamente.';}catch(e){message.textContent='Errore: '+e.message;}}
+async function deactivateTeacher(id){if(!confirm('Disattivare questo insegnante? Non potrà più accedere all’area insegnanti.'))return;try{const {data:sessionData}=await supabaseClient.auth.getSession();const {data,error}=await supabaseClient.functions.invoke('manage-teacher',{body:{action:'deactivate',id},headers:{Authorization:'Bearer '+sessionData.session.access_token}});if(error)throw error;if(!data?.success)throw new Error(data?.error||'Operazione non riuscita.');await loadTeachers();}catch(e){alert('Errore: '+(e.message||'operazione non riuscita'));}}
+
 function showAdminSection(section){
   const home=document.getElementById('adminHome');
   if(home)home.classList.toggle('hidden',section!=='home');
-  ['students','requests','groups','calendar','events'].forEach(name=>{
+  ['students','requests','groups','calendar','events','team'].forEach(name=>{
     const panel=document.getElementById('adminSection-'+name);
     if(panel)panel.classList.toggle('hidden',section!==name);
   });
@@ -602,6 +637,7 @@ function showAdminSection(section){
   if(section==='requests')loadRegistrationRequests();
   if(section==='calendar')renderAdminCalendars();
   if(section==='events')renderAdminEvents();
+  if(section==='team')loadTeachers();
   window.scrollTo({top:0,behavior:'smooth'});
 }
 function showDays(){document.getElementById('studentDays').innerHTML=days.map(d=>`<button class="day ${d===selectedDay?'active':''}" onclick="selectedDay='${d}';render()">${d}</button>`).join('');}
@@ -609,7 +645,7 @@ function count(l){return bookings.filter(b=>b.lessonId===l.id&&b.status==='confi
 function pending(l){return bookings.filter(b=>b.lessonId===l.id&&b.status==='pending').length;}
 function statusText(s){return s==='pending'?'In attesa':s==='confirmed'?'Confermata':s==='cancelled'?'Annullata':'Rifiutata';}
 function render(){
-  document.getElementById('loginView').classList.add('hidden');document.getElementById('appView').classList.remove('hidden');document.getElementById('studentView').classList.toggle('hidden',role!=='student');document.getElementById('adminView').classList.toggle('hidden',role!=='admin');document.getElementById('pageTitle').textContent=role==='student'?'Le tue lezioni':'Pannello direzione';document.getElementById('pageSub').textContent=role==='student'?'Scegli una lezione e invia la richiesta di prenotazione.':'Gestisci allievi, gruppi, richieste e calendario della scuola.';
+  document.getElementById('loginView').classList.add('hidden');document.getElementById('appView').classList.remove('hidden');document.getElementById('studentView').classList.toggle('hidden',role!=='student');document.getElementById('adminView').classList.toggle('hidden',role!=='admin');document.getElementById('teacherView').classList.toggle('hidden',role!=='teacher');document.getElementById('pageTitle').textContent=role==='student'?'Le tue lezioni':role==='teacher'?'Area insegnante':'Pannello direzione';document.getElementById('pageSub').textContent=role==='student'?'Scegli una lezione e invia la richiesta di prenotazione.':role==='teacher'?'Gestisci la tua foto e la tua biografia.':'Gestisci allievi, gruppi, richieste e calendario della scuola.';
   if(role==='student'){
     renderStudentCalendar();
     renderStudentBookingLists();
@@ -635,7 +671,7 @@ async function addLesson(){
 }
 async function changeCapacity(id){let l=lessons.find(x=>x.id===id),v=prompt('Nuova capienza per '+l.level+' (minimo '+count(l)+' confermati):',l.capacity);if(v===null)return;v=Number(v);if(!Number.isInteger(v)||v<count(l)||v<1){alert('Capienza non valida: non può essere inferiore ai confermati.');return;}try{await bookingApi('lesson-capacity',{lessonId:id,capacity:v});await refreshData();render();}catch(err){alert(err.message||'Errore aggiornamento capienza.');}}
 async function removeLesson(id){if(!confirm('Disattivare questo gruppo? Non comparirà più agli allievi.'))return;try{await bookingApi('lesson-delete',{lessonId:id});await refreshData();render();}catch(err){alert(err.message||'Errore durante la disattivazione.');}}
-async function logout(){if(role==='admin')await supabaseClient.auth.signOut();studentToken='';window.currentStudentId=null;lessons=[];bookings=[];logged=false;currentUser='';document.getElementById('appView').classList.add('hidden');document.getElementById('loginView').classList.remove('hidden');document.getElementById('loginError').textContent='';}
+async function logout(){if(role==='admin'||role==='teacher')await supabaseClient.auth.signOut();studentToken='';window.currentStudentId=null;lessons=[];bookings=[];logged=false;currentUser='';document.getElementById('appView').classList.add('hidden');document.getElementById('loginView').classList.remove('hidden');document.getElementById('loginError').textContent='';}
 document.addEventListener('DOMContentLoaded',()=>{
   const monthInput=document.getElementById('adminCalendarMonth');
   if(monthInput)monthInput.value=currentMonthValue();
