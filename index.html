@@ -29,6 +29,10 @@
 .admin-summary .stat b{color:#fff}.section-accent-students{border-top:4px solid #9db8ce}.section-accent-requests{border-top:4px solid #9dbda4}.section-accent-groups{border-top:4px solid #d2b477}.section-accent-calendar{border-top:4px solid #b6a7d0}
 @media(max-width:760px){.admin-dashboard{grid-template-columns:repeat(2,minmax(0,1fr))}.admin-tile{min-height:104px;padding:14px}.admin-panel-head{align-items:flex-start;flex-wrap:wrap}}
 
+
+.student-search-card{padding:12px 16px;margin-bottom:10px}
+.student-search-card input{width:100%;min-height:44px;border:1px solid var(--line,#dbe2ea);border-radius:10px;padding:10px 13px;background:#fff;font:inherit;color:inherit;outline:none}
+.student-search-card input:focus{border-color:#c49a55;box-shadow:0 0 0 3px rgba(196,154,85,.16)}
 </style>
 </head>
 <body>
@@ -92,6 +96,7 @@
     <div class="actions"><button class="primary" onclick="createStudent()">Crea allievo</button></div><p id="studentCreateMessage" class="note"></p>
   </div>
   <div class="sectionhead"><h2>Allievi registrati</h2><div class="actions"><span class="meta" id="studentCount">0 allievi</span><button class="outline" onclick="loadStudents()">Aggiorna elenco</button></div></div>
+  <div class="card student-search-card"><input id="studentSearch" type="search" placeholder="🔎 Cerca un allievo per nome o cognome..." autocomplete="off" oninput="renderStudentsList()"></div>
   <div class="card" id="studentsList"><div class="empty">Caricamento elenco...</div></div>
 </div>
 <div id="adminSection-requests" class="admin-panel hidden">
@@ -281,11 +286,22 @@ async function loadRegistrationRequests(){
   }catch(err){box.innerHTML='<div class="empty">Non riesco a caricare le richieste: '+escapeHtml(err.message||'errore')+'</div>';}
 }
 
+let allStudents=[];
+function renderStudentsList(){
+  const box=document.getElementById('studentsList');if(!box)return;
+  const query=(document.getElementById('studentSearch')?.value||'').trim().toLocaleLowerCase('it');
+  const filtered=allStudents.filter(s=>(s.full_name||'').toLocaleLowerCase('it').includes(query));
+  const count=document.getElementById('studentCount');
+  if(count)count.textContent=query?`${filtered.length} di ${allStudents.length} allievi`:`${allStudents.length} allievi`;
+  box.innerHTML=filtered.length?filtered.map(s=>{const plan=s.group_plan==='limited'?'limited':'unlimited';return `<div class="rowitem"><div style="flex:1;min-width:180px"><b>${escapeHtml(s.full_name||'Nome non disponibile')}</b><div class="meta">${s.active?'Profilo attivo':'Profilo disattivato'} · Piano: ${plan==='limited'?'3 gruppi al mese':'Illimitati'}</div><div class="formrow" style="margin:7px 0 0"><select id="plan-${escapeHtml(s.id)}"><option value="unlimited" ${plan==='unlimited'?'selected':''}>Illimitati</option><option value="limited" ${plan==='limited'?'selected':''}>3 gruppi al mese</option></select><button class="outline" onclick="saveStudentPlan('${escapeHtml(s.id)}')">Salva piano</button><button class="outline" onclick="resetStudentCode('${escapeHtml(s.id)}','${escapeHtml(s.full_name||'Allievo')}')">Rigenera codice</button><button class="no" onclick="deleteStudent('${escapeHtml(s.id)}','${escapeHtml(s.full_name||'Allievo')}')">Elimina profilo</button></div></div><span class="pill ${s.active?'green':'red'}">${s.active?'Attivo':'Disattivato'}</span></div>`}).join(''):(query?'<div class="empty">Nessun allievo trovato. Prova con un altro nome.</div>':'<div class="empty">Nessun allievo registrato.</div>');
+}
 async function loadStudents(){
   const box=document.getElementById('studentsList');if(!box)return;box.innerHTML='<div class="empty">Caricamento allievi...</div>';
-  try{const {data,error}=await supabaseClient.from('profiles').select('id,full_name,active,created_at,group_plan,monthly_group_limit').eq('role','student').order('full_name',{ascending:true});if(error)throw error;
-    document.getElementById('studentCount').textContent=(data.length||0)+' allievi';
-    box.innerHTML=data.length?data.map(s=>{const plan=s.group_plan==='limited'?'limited':'unlimited';return `<div class="rowitem"><div style="flex:1;min-width:180px"><b>${escapeHtml(s.full_name||'Nome non disponibile')}</b><div class="meta">${s.active?'Profilo attivo':'Profilo disattivato'} · Piano: ${plan==='limited'?'3 gruppi al mese':'Illimitati'}</div><div class="formrow" style="margin:7px 0 0"><select id="plan-${escapeHtml(s.id)}"><option value="unlimited" ${plan==='unlimited'?'selected':''}>Illimitati</option><option value="limited" ${plan==='limited'?'selected':''}>3 gruppi al mese</option></select><button class="outline" onclick="saveStudentPlan('${escapeHtml(s.id)}')">Salva piano</button><button class="outline" onclick="resetStudentCode('${escapeHtml(s.id)}','${escapeHtml(s.full_name||'Allievo')}')">Rigenera codice</button><button class="no" onclick="deleteStudent('${escapeHtml(s.id)}','${escapeHtml(s.full_name||'Allievo')}')">Elimina profilo</button></div></div><span class="pill ${s.active?'green':'red'}">${s.active?'Attivo':'Disattivato'}</span></div>`}).join(''):'<div class="empty">Nessun allievo registrato.</div>';
+  try{
+    const {data,error}=await supabaseClient.from('profiles').select('id,full_name,active,created_at,group_plan,monthly_group_limit').eq('role','student').order('full_name',{ascending:true});
+    if(error)throw error;
+    allStudents=data||[];
+    renderStudentsList();
   }catch(err){box.innerHTML='<div class="empty">Non riesco a caricare l’elenco: '+escapeHtml(err.message||'errore')+'</div>';}
 }
 function escapeHtml(value){return String(value).replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));}
