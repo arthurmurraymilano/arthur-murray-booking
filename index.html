@@ -34,7 +34,19 @@
 <input id="adminEmail" type="email" placeholder="Email Direzione" autocomplete="username">
 <input id="adminPassword" type="password" placeholder="Password" autocomplete="current-password">
 </div>
-<button class="primary" style="width:100%" onclick="login()">Entra</button>
+<button class="primary" style="width:100%" id="loginButton" onclick="login()">Entra</button>
+<button class="outline" id="showRegistrationButton" style="width:100%;margin-top:9px" onclick="showRegistration(true)">REGISTRATI</button>
+<div id="registrationPanel" class="hidden">
+ <div class="eyebrow" style="margin-top:18px">NUOVA ISCRIZIONE</div>
+ <p class="meta">Compila i dati e scegli un codice personale di 8 caratteri. Potrai accedere dopo l'approvazione della Direzione.</p>
+ <input id="registrationFirstName" placeholder="Nome" autocomplete="given-name">
+ <input id="registrationLastName" placeholder="Cognome" autocomplete="family-name">
+ <input id="registrationCode" placeholder="Scegli un codice di 8 caratteri" minlength="8" maxlength="8" autocomplete="new-password" style="text-transform:uppercase">
+ <input id="registrationCodeConfirm" placeholder="Conferma il codice" minlength="8" maxlength="8" autocomplete="new-password" style="text-transform:uppercase">
+ <button class="primary" style="width:100%" onclick="submitRegistration()">Invia richiesta</button>
+ <button class="outline" style="width:100%;margin-top:8px" onclick="showRegistration(false)">Torna all'accesso</button>
+ <p id="registrationMessage" class="note"></p>
+</div>
 <p id="loginError" class="note" style="color:var(--red)"></p>
 </section>
 <section id="appView" class="hidden">
@@ -62,6 +74,8 @@
   </div>
   <p id="studentCreateMessage" class="note"></p>
 </div>
+<div class="sectionhead"><h2>Richieste di iscrizione</h2><button class="outline" onclick="loadRegistrationRequests()">Aggiorna richieste</button></div>
+<div class="card" id="registrationRequestsList"><div class="empty">Caricamento richieste...</div></div>
 <div class="sectionhead"><h2>Allievi registrati</h2><span class="meta" id="studentCount">0 allievi</span></div>
 <div class="card" id="studentsList"><div class="empty">Caricamento elenco...</div></div>
 <div class="sectionhead"><h2>Calendari mensili</h2><span class="pill">JPG / PNG</span></div>
@@ -96,7 +110,7 @@ let studentToken='';
 let monthlyCalendars=[];
 let calendarLoadError='';
 
-function showRole(r){role=r;document.getElementById('studentTab').classList.toggle('active',r==='student');document.getElementById('adminTab').classList.toggle('active',r==='admin');document.getElementById('loginTitle').textContent=r==='student'?'Benvenuto':'Accesso direzione';document.getElementById('loginDesc').textContent=r==='student'?'Inserisci il tuo codice personale per vedere le lezioni.':'Inserisci email e password della Direzione.';document.getElementById('studentLoginFields').classList.toggle('hidden',r!=='student');document.getElementById('adminLoginFields').classList.toggle('hidden',r!=='admin');document.getElementById('loginError').textContent='';}
+function showRole(r){role=r;showRegistration(false);document.getElementById('showRegistrationButton').classList.toggle('hidden',r!=='student');document.getElementById('studentTab').classList.toggle('active',r==='student');document.getElementById('adminTab').classList.toggle('active',r==='admin');document.getElementById('loginTitle').textContent=r==='student'?'Benvenuto':'Accesso direzione';document.getElementById('loginDesc').textContent=r==='student'?'Inserisci il tuo codice personale per vedere le lezioni.':'Inserisci email e password della Direzione.';document.getElementById('studentLoginFields').classList.toggle('hidden',r!=='student');document.getElementById('adminLoginFields').classList.toggle('hidden',r!=='admin');document.getElementById('loginError').textContent='';}
 async function bookingApi(action,extra={}){
   let token=studentToken;
   if(role==='admin'){
@@ -169,9 +183,87 @@ async function login(){
     await refreshData();
     await loadCalendars();
     document.getElementById('loginView').classList.add('hidden');document.getElementById('appView').classList.remove('hidden');
-    if(role==='admin')await loadStudents();render();
+    if(role==='admin'){await loadStudents();await loadRegistrationRequests();}render();
   }catch(err){errorBox.textContent=err.message||'Errore durante l’accesso.';}
 }
+
+function showRegistration(show){
+  const panel=document.getElementById('registrationPanel');
+  const loginFields=document.getElementById('studentLoginFields');
+  const loginButton=document.getElementById('loginButton');
+  const registerButton=document.getElementById('showRegistrationButton');
+  if(!panel)return;
+  panel.classList.toggle('hidden',!show);
+  if(loginFields)loginFields.classList.toggle('hidden',show);
+  if(loginButton)loginButton.classList.toggle('hidden',show);
+  if(registerButton)registerButton.classList.toggle('hidden',show||role!=='student');
+  const error=document.getElementById('loginError');
+  if(error)error.textContent='';
+}
+async function submitRegistration(){
+  const firstName=document.getElementById('registrationFirstName').value.trim();
+  const lastName=document.getElementById('registrationLastName').value.trim();
+  const code=document.getElementById('registrationCode').value.trim().toUpperCase();
+  const confirmCode=document.getElementById('registrationCodeConfirm').value.trim().toUpperCase();
+  const message=document.getElementById('registrationMessage');
+  if(!firstName||!lastName){message.textContent='Inserisci nome e cognome.';return;}
+  if(!/^[A-Z0-9]{8}$/.test(code)){message.textContent='Il codice deve contenere esattamente 8 lettere o numeri.';return;}
+  if(code!==confirmCode){message.textContent='I due codici non coincidono.';return;}
+  message.textContent='Invio richiesta in corso...';
+  try{
+    const {data,error}=await supabaseClient.functions.invoke('student-register',{
+      body:{first_name:firstName,last_name:lastName,code}
+    });
+    if(error){
+      let detail=error.message||'Errore di comunicazione.';
+      try{const response=error.context?.clone?error.context.clone():error.context;if(response&&typeof response.json==='function'){const payload=await response.json();detail=payload.error||detail;}}catch(_){}
+      throw new Error(detail);
+    }
+    if(!data||data.success!==true)throw new Error(data?.error||'Richiesta non confermata.');
+    message.textContent='Richiesta inviata! Attendi l’approvazione della Direzione.';
+    document.getElementById('registrationFirstName').value='';
+    document.getElementById('registrationLastName').value='';
+    document.getElementById('registrationCode').value='';
+    document.getElementById('registrationCodeConfirm').value='';
+  }catch(err){message.textContent='Errore: '+(err.message||'impossibile inviare la richiesta');}
+}
+async function adminRegistrationAction(action,requestId){
+  const label=action==='approve'?'approvare questa iscrizione':'rifiutare questa iscrizione';
+  if(!confirm('Vuoi '+label+'?'))return;
+  try{
+    const {data,error}=await supabaseClient.functions.invoke('admin-registration-requests',{
+      body:{action,request_id:requestId}
+    });
+    if(error){
+      let detail=error.message||'Errore di comunicazione.';
+      try{const response=error.context?.clone?error.context.clone():error.context;if(response&&typeof response.json==='function'){const payload=await response.json();detail=payload.error||detail;}}catch(_){}
+      throw new Error(detail);
+    }
+    if(!data||data.success!==true)throw new Error(data?.error||'Operazione non confermata.');
+    alert(data.message||(action==='approve'?'Iscrizione approvata.':'Iscrizione rifiutata.'));
+    await loadRegistrationRequests();
+    if(action==='approve')await loadStudents();
+  }catch(err){alert('Errore: '+(err.message||'operazione non riuscita'));}
+}
+async function loadRegistrationRequests(){
+  const box=document.getElementById('registrationRequestsList');
+  if(!box)return;
+  box.innerHTML='<div class="empty">Caricamento richieste...</div>';
+  try{
+    const {data,error}=await supabaseClient.functions.invoke('admin-registration-requests',{
+      body:{action:'list'}
+    });
+    if(error){
+      let detail=error.message||'Errore di comunicazione.';
+      try{const response=error.context?.clone?error.context.clone():error.context;if(response&&typeof response.json==='function'){const payload=await response.json();detail=payload.error||detail;}}catch(_){}
+      throw new Error(detail);
+    }
+    if(!data||data.success!==true)throw new Error(data?.error||'Risposta non valida.');
+    const requests=data.requests||[];
+    box.innerHTML=requests.length?requests.map(r=>`<div class="rowitem"><div style="flex:1;min-width:180px"><b>${escapeHtml(r.full_name)}</b><div class="meta">Codice scelto: <b>${escapeHtml(r.code)}</b></div><div class="meta">Ricevuta: ${new Date(r.created_at).toLocaleString('it-IT')}</div></div><div class="actions"><button class="ok" onclick="adminRegistrationAction('approve','${escapeHtml(r.id)}')">Approva</button><button class="no" onclick="adminRegistrationAction('reject','${escapeHtml(r.id)}')">Rifiuta</button></div></div>`).join(''):'<div class="empty">Nessuna nuova iscrizione in attesa.</div>';
+  }catch(err){box.innerHTML='<div class="empty">Non riesco a caricare le richieste: '+escapeHtml(err.message||'errore')+'</div>';}
+}
+
 async function loadStudents(){
   const box=document.getElementById('studentsList');if(!box)return;box.innerHTML='<div class="empty">Caricamento allievi...</div>';
   try{const {data,error}=await supabaseClient.from('profiles').select('id,full_name,active,created_at,group_plan,monthly_group_limit').eq('role','student').order('full_name',{ascending:true});if(error)throw error;
