@@ -33,6 +33,22 @@
 .student-search-card{padding:12px 16px;margin-bottom:10px}
 .student-search-card input{width:100%;min-height:44px;border:1px solid var(--line,#dbe2ea);border-radius:10px;padding:10px 13px;background:#fff;font:inherit;color:inherit;outline:none}
 .student-search-card input:focus{border-color:#c49a55;box-shadow:0 0 0 3px rgba(196,154,85,.16)}
+
+/* Area Allievi: dashboard a riquadri con palette coordinata */
+.student-dashboard{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin:18px 0 24px}
+.student-tile{border:0;border-radius:16px;min-height:132px;padding:20px;text-align:left;display:flex;flex-direction:column;gap:7px;cursor:pointer;box-shadow:0 5px 16px rgba(32,43,58,.08);color:#202b3a}
+.student-tile span{font-size:25px;font-weight:700}
+.student-tile strong{font-size:16px}
+.student-tile small{font-size:12px;line-height:1.4;opacity:.8}
+.student-tile-calendar{background:#e8eff5}
+.student-tile-confirmed{background:#e8f1ea}
+.student-tile-rejected{background:#f8e7e5}
+.student-tile-events{background:#f8eedc}
+.student-section{margin:12px 0 22px}
+.tile-events{background:#f8eedc!important;color:#202b3a!important}
+@media(max-width:560px){.student-dashboard{grid-template-columns:1fr 1fr;gap:9px}.student-tile{min-height:125px;padding:14px}.student-tile strong{font-size:14px}.student-tile small{font-size:11px}}
+
+.event-poster{width:100%;max-height:520px;object-fit:contain;background:#f4f6f8;border-radius:12px;margin-top:10px;cursor:zoom-in}
 </style>
 </head>
 <body>
@@ -67,13 +83,26 @@
 <section id="appView" class="hidden">
 <div class="hero"><div class="eyebrow">ARTHUR MURRAY MILANO</div><h1 id="pageTitle">Le tue lezioni</h1><p class="sub" id="pageSub">Scegli una lezione e invia la richiesta di prenotazione.</p></div>
 <div id="studentView" class="hidden">
-<div class="sectionhead"><h2>Calendario mensile</h2><button class="primary" onclick="toggleStudentCalendar()">CALENDARIO</button></div>
-<div id="studentCalendarSection" class="card hidden">
+<div class="student-dashboard">
+  <button class="student-tile student-tile-calendar" onclick="showStudentSection('calendar')"><span>🗓️</span><strong>Calendario</strong><small>Consulta il calendario mensile</small></button>
+  <button class="student-tile student-tile-confirmed" onclick="showStudentSection('confirmed')"><span>✓</span><strong>Appuntamenti confermati</strong><small>Lezioni approvate dalla Direzione</small></button>
+  <button class="student-tile student-tile-rejected" onclick="showStudentSection('rejected')"><span>↩</span><strong>Appuntamenti rifiutati</strong><small>Richieste non approvate</small></button>
+  <button class="student-tile student-tile-events" onclick="showStudentSection('events')"><span>🎉</span><strong>Prossimi eventi</strong><small>Stage, feste e appuntamenti speciali</small></button>
+</div>
+<div id="studentSection-calendar" class="student-section hidden">
+  <div class="sectionhead"><h2>Calendario mensile</h2><button class="back-dashboard" onclick="showStudentSection('home')">← Area personale</button></div>
+  <div id="studentCalendarSection" class="card">
   <div class="calendar-toolbar"><label for="studentCalendarMonth" class="meta">Seleziona mese:</label><select id="studentCalendarMonth" onchange="renderStudentCalendar()"></select></div>
   <div id="studentCalendarDisplay" class="calendar-preview"><div class="calendar-empty">Nessun calendario caricato.</div></div>
   <p class="note">Tocca l'immagine per ingrandirla.</p>
 </div>
-<div class="sectionhead"><h2>Calendario settimanale</h2><span class="pill">Settimana tipo</span></div><div class="week" id="studentDays"></div><div class="sectionhead"><h2>Lezioni disponibili</h2><span class="meta" id="weekLabel"></span></div><div class="grid" id="lessonCards"></div><div class="sectionhead"><h2>Le mie richieste</h2></div><div class="card" id="myBookings"></div></div>
+</div>
+<div id="studentSection-confirmed" class="student-section hidden"><div class="sectionhead"><h2>Appuntamenti confermati</h2><button class="back-dashboard" onclick="showStudentSection('home')">← Area personale</button></div><div class="card" id="studentConfirmedList"></div></div>
+<div id="studentSection-rejected" class="student-section hidden"><div class="sectionhead"><h2>Appuntamenti rifiutati</h2><button class="back-dashboard" onclick="showStudentSection('home')">← Area personale</button></div><div class="card" id="studentRejectedList"></div></div>
+<div id="studentSection-events" class="student-section hidden"><div class="sectionhead"><h2>Prossimi eventi</h2><button class="back-dashboard" onclick="showStudentSection('home')">← Area personale</button></div><div id="studentEventsList"></div></div>
+<div id="studentBookingArea">
+<div class="sectionhead"><h2>Calendario settimanale</h2><span class="pill">Settimana tipo</span></div><div class="week" id="studentDays"></div><div class="sectionhead"><h2>Lezioni disponibili</h2><span class="meta" id="weekLabel"></span></div><div class="grid" id="lessonCards"></div><div class="sectionhead"><h2>Le mie richieste</h2></div><div class="card" id="myBookings"></div>
+</div></div>
 <div id="adminView" class="hidden">
 <div class="admin-summary"><div class="stats"><div class="stat"><b id="pendingCount">0</b><span>Da approvare</span></div><div class="stat"><b id="confirmedCount">0</b><span>Confermati</span></div><div class="stat"><b id="openCount">0</b><span>Posti liberi</span></div></div></div>
 <div id="adminHome">
@@ -83,6 +112,7 @@
     <button class="admin-tile tile-requests" onclick="showAdminSection('requests')"><span class="tile-icon">✉️</span><strong>Iscrizioni</strong><small>Richieste di registrazione da gestire</small></button>
     <button class="admin-tile tile-groups" onclick="showAdminSection('groups')"><span class="tile-icon">💃</span><strong>Gruppi e lezioni</strong><small>Orari, capienza e disponibilità</small></button>
     <button class="admin-tile tile-calendar" onclick="showAdminSection('calendar')"><span class="tile-icon">🗓️</span><strong>Calendari mensili</strong><small>Caricamento, anteprima e archivio</small></button>
+    <button class="admin-tile tile-events" onclick="showAdminSection('events')"><span class="tile-icon">🎉</span><strong>Prossimi eventi</strong><small>Locandine, mese e archivio eventi</small></button>
   </div>
   <div class="sectionhead"><h2>Richieste da approvare</h2><span class="pill gold">Approvazione manuale</span></div>
   <div class="card" id="pendingList"></div>
@@ -107,6 +137,14 @@
   <div class="admin-panel-head"><h2>Gestione gruppi e lezioni</h2><div class="actions"><button class="outline" onclick="toggleAdd()">+ Aggiungi gruppo</button><button class="back-dashboard" onclick="showAdminSection('home')">← Dashboard</button></div></div>
   <div id="addForm" class="card hidden section-accent-groups"><div class="formrow"><select id="newDay"><option>Lunedì</option><option>Martedì</option><option>Mercoledì</option><option>Giovedì</option><option>Venerdì</option><option>Sabato</option><option>Domenica</option></select><input id="newTime" placeholder="Orario (es. 20:00)" style="max-width:130px"><select id="newLevel"><option>Beginners</option><option>Bronzo 1</option><option>Bronzo 2</option><option>Bronzo 3</option><option>Bronzo 4</option><option>Gold</option><option>All Levels</option></select><input id="newCapacity" type="number" min="1" max="40" value="15" style="max-width:90px" aria-label="Capienza"><input id="newDuration" type="number" min="15" max="180" value="45" style="max-width:100px" aria-label="Durata in minuti" placeholder="Minuti"></div><button class="primary" onclick="addLesson()">Salva gruppo</button><p class="note">Il gruppo sarà salvato nel calendario e comparirà nell’area Allievi. Durata predefinita: 45 minuti.</p></div>
   <div class="grid" id="adminLessons"></div>
+</div>
+<div id="adminSection-events" class="admin-panel hidden">
+  <div class="admin-panel-head"><h2>Gestione eventi</h2><button class="back-dashboard" onclick="showAdminSection('home')">← Dashboard</button></div>
+  <div class="card section-accent-calendar">
+    <p class="meta">Inserisci gli eventi della scuola e carica la locandina in JPG o PNG. Gli allievi li vedranno divisi per mese.</p>
+    <div class="calendar-toolbar"><label class="meta" for="eventTitle">Titolo evento</label><input id="eventTitle" type="text" maxlength="120" placeholder="Es. Festa di Natale / Stage Salsa"><label class="meta" for="eventMonth">Mese</label><input id="eventMonth" type="month"><input id="eventFile" type="file" accept="image/jpeg,image/png"><button class="primary" onclick="uploadSchoolEvent()">Pubblica evento</button></div>
+    <p id="eventUploadMessage" class="note"></p><div id="adminEventsList"></div>
+  </div>
 </div>
 <div id="adminSection-calendar" class="admin-panel hidden">
   <div class="admin-panel-head"><h2>Calendari mensili</h2><button class="back-dashboard" onclick="showAdminSection('home')">← Dashboard</button></div>
@@ -204,6 +242,7 @@ async function login(){
     }
     await refreshData();
     await loadCalendars();
+    await loadSchoolEvents();
     document.getElementById('loginView').classList.add('hidden');document.getElementById('appView').classList.remove('hidden');
     if(role==='admin'){await loadStudents();await loadRegistrationRequests();}render();
   }catch(err){errorBox.textContent=err.message||'Errore durante l’accesso.';}
@@ -368,6 +407,78 @@ function monthLabel(value){
   const [year,month]=String(value).slice(0,7).split('-').map(Number);
   return new Intl.DateTimeFormat('it-IT',{month:'long',year:'numeric'}).format(new Date(year,month-1,1));
 }
+
+let schoolEvents=[];
+let eventsLoadError='';
+async function loadSchoolEvents(){
+  eventsLoadError='';
+  try{
+    const {data,error}=await supabaseClient.from('school_events')
+      .select('id,title,event_month,storage_path,original_name,created_at')
+      .order('event_month',{ascending:true}).order('created_at',{ascending:true});
+    if(error)throw error;
+    schoolEvents=(data||[]).map(e=>({...e,imageUrl:supabaseClient.storage.from('monthly-calendars').getPublicUrl(e.storage_path).data.publicUrl}));
+  }catch(err){schoolEvents=[];eventsLoadError=err.message||'Errore caricamento eventi';}
+}
+function showStudentSection(section){
+  const home=section==='home';
+  document.getElementById('studentBookingArea')?.classList.toggle('hidden',!home);
+  ['calendar','confirmed','rejected','events'].forEach(name=>{
+    document.getElementById('studentSection-'+name)?.classList.toggle('hidden',section!==name);
+  });
+  if(section==='calendar')renderStudentCalendar();
+  if(section==='confirmed'||section==='rejected')renderStudentBookingLists();
+  if(section==='events')renderStudentEvents();
+  window.scrollTo({top:0,behavior:'smooth'});
+}
+function renderStudentBookingLists(){
+  const confirmed=bookings.filter(b=>b.status==='confirmed');
+  const rejected=bookings.filter(b=>b.status==='rejected');
+  const makeList=(items)=>items.length?items.map(b=>{const l=lessons.find(x=>x.id===b.lessonId);return `<div class="rowitem"><div><b>${l?escapeHtml(l.day)+' · '+escapeHtml(l.time):'Lezione rimossa'}</b><div class="meta">${l?escapeHtml(l.level):''}</div></div><span class="pill green">${statusText(b.status)}</span></div>`}).join(''):'<div class="empty">Nessun appuntamento in questa sezione.</div>';
+  const c=document.getElementById('studentConfirmedList'),r=document.getElementById('studentRejectedList');
+  if(c)c.innerHTML=makeList(confirmed);
+  if(r)r.innerHTML=makeList(rejected);
+}
+function renderStudentEvents(){
+  const box=document.getElementById('studentEventsList');if(!box)return;
+  if(eventsLoadError){box.innerHTML='<div class="card empty">Non riesco a caricare gli eventi: '+escapeHtml(eventsLoadError)+'</div>';return;}
+  if(!schoolEvents.length){box.innerHTML='<div class="card empty">La Direzione non ha ancora pubblicato eventi.</div>';return;}
+  const groups={};
+  schoolEvents.forEach(e=>{const m=String(e.event_month).slice(0,7);(groups[m]??=[]).push(e);});
+  box.innerHTML=Object.keys(groups).sort().map(m=>`<section class="card" style="margin-bottom:14px"><h3 style="text-transform:capitalize">${escapeHtml(monthLabel(m))}</h3><div class="grid">${groups[m].map(e=>`<article class="card"><b>${escapeHtml(e.title)}</b><img class="event-poster" src="${escapeHtml(e.imageUrl)}" alt="Locandina ${escapeHtml(e.title)}" onclick="openCalendarLightbox('${escapeHtml(e.imageUrl)}')"><div class="meta">${escapeHtml(e.original_name||'Locandina evento')}</div></article>`).join('')}</div></section>`).join('');
+}
+function renderAdminEvents(){
+  const box=document.getElementById('adminEventsList');if(!box)return;
+  if(eventsLoadError){box.innerHTML='<div class="calendar-empty">Errore caricamento eventi: '+escapeHtml(eventsLoadError)+'</div>';return;}
+  box.innerHTML=schoolEvents.length?schoolEvents.map(e=>`<div class="calendar-list-item"><div><b>${escapeHtml(e.title)}</b><div class="meta">${escapeHtml(monthLabel(String(e.event_month).slice(0,7)))} · ${escapeHtml(e.original_name||'Locandina')}</div></div><div class="actions"><button class="outline" onclick="openCalendarLightbox('${escapeHtml(e.imageUrl)}')">Anteprima</button><button class="no" onclick="deleteSchoolEvent('${escapeHtml(e.id)}','${escapeHtml(e.storage_path)}')">Elimina</button></div></div>`).join(''):'<div class="calendar-empty">Nessun evento pubblicato.</div>';
+}
+async function uploadSchoolEvent(){
+  const title=document.getElementById('eventTitle').value.trim(),month=document.getElementById('eventMonth').value,file=document.getElementById('eventFile').files[0],message=document.getElementById('eventUploadMessage');
+  if(!title||!month||!file){message.textContent='Inserisci titolo, mese e locandina.';return;}
+  if(!['image/jpeg','image/png'].includes(file.type)){message.textContent='Formato non valido: carica un JPG o PNG.';return;}
+  if(file.size>15*1024*1024){message.textContent='Il file è troppo grande. Massimo 15 MB.';return;}
+  message.textContent='Caricamento in corso...';
+  try{
+    const {data:sessionData,error:sessionError}=await supabaseClient.auth.getSession();if(sessionError)throw sessionError;
+    const user=sessionData.session?.user;if(!user)throw new Error('Sessione Direzione non valida.');
+    const ext=file.type==='image/png'?'png':'jpg',path=`events/${month}/${crypto.randomUUID()}.${ext}`;
+    const {error:uploadError}=await supabaseClient.storage.from('monthly-calendars').upload(path,file,{contentType:file.type,upsert:false});if(uploadError)throw uploadError;
+    const {error:saveError}=await supabaseClient.from('school_events').insert({title,event_month:month+'-01',storage_path:path,original_name:file.name,uploaded_by:user.id});
+    if(saveError){await supabaseClient.storage.from('monthly-calendars').remove([path]);throw saveError;}
+    document.getElementById('eventTitle').value='';document.getElementById('eventFile').value='';
+    message.textContent='Evento pubblicato correttamente.';
+    await loadSchoolEvents();renderAdminEvents();
+  }catch(err){message.textContent='Errore: '+(err.message||'verifica le impostazioni Supabase.');}
+}
+async function deleteSchoolEvent(id,path){
+  if(!confirm('Vuoi eliminare questo evento?'))return;
+  try{
+    const {error}=await supabaseClient.from('school_events').delete().eq('id',id);if(error)throw error;
+    const {error:fileError}=await supabaseClient.storage.from('monthly-calendars').remove([path]);if(fileError)throw fileError;
+    await loadSchoolEvents();renderAdminEvents();
+  }catch(err){alert('Non riesco a eliminare l’evento: '+(err.message||'errore'));}
+}
+
 async function loadCalendars(){
   calendarLoadError='';
   try{
@@ -483,13 +594,14 @@ function closeCalendarLightbox(){
 function showAdminSection(section){
   const home=document.getElementById('adminHome');
   if(home)home.classList.toggle('hidden',section!=='home');
-  ['students','requests','groups','calendar'].forEach(name=>{
+  ['students','requests','groups','calendar','events'].forEach(name=>{
     const panel=document.getElementById('adminSection-'+name);
     if(panel)panel.classList.toggle('hidden',section!==name);
   });
   if(section==='students')loadStudents();
   if(section==='requests')loadRegistrationRequests();
   if(section==='calendar')renderAdminCalendars();
+  if(section==='events')renderAdminEvents();
   window.scrollTo({top:0,behavior:'smooth'});
 }
 function showDays(){document.getElementById('studentDays').innerHTML=days.map(d=>`<button class="day ${d===selectedDay?'active':''}" onclick="selectedDay='${d}';render()">${d}</button>`).join('');}
@@ -500,6 +612,7 @@ function render(){
   document.getElementById('loginView').classList.add('hidden');document.getElementById('appView').classList.remove('hidden');document.getElementById('studentView').classList.toggle('hidden',role!=='student');document.getElementById('adminView').classList.toggle('hidden',role!=='admin');document.getElementById('pageTitle').textContent=role==='student'?'Le tue lezioni':'Pannello direzione';document.getElementById('pageSub').textContent=role==='student'?'Scegli una lezione e invia la richiesta di prenotazione.':'Gestisci allievi, gruppi, richieste e calendario della scuola.';
   if(role==='student'){
     renderStudentCalendar();
+    renderStudentBookingLists();
     showDays();document.getElementById('weekLabel').textContent=selectedDay;let list=lessons.filter(l=>l.day===selectedDay);
     document.getElementById('lessonCards').innerHTML=list.length?list.map(l=>{let n=count(l),full=n+pending(l)>=l.capacity,already=bookings.some(b=>b.lessonId===l.id&&['pending','confirmed'].includes(b.status));return `<article class="card"><div class="eyebrow">${l.day.toUpperCase()}</div><h3>${escapeHtml(l.level)}</h3><div class="meta">${l.time} · ${l.duration||45} minuti</div><div class="bar"><i style="width:${Math.min(100,(n+pending(l))/l.capacity*100)}%"></i></div><div class="meta">${n} confermati · ${pending(l)} in attesa · ${l.capacity} posti</div><div class="cardfoot"><span class="pill ${full?'red':(n+pending(l))/l.capacity>.75?'gold':'green'}">${full?'Completa':'Disponibile'}</span><button class="primary" ${full||already?'disabled style="opacity:.45"':''} onclick="requestBooking(${l.id})">${already?'Richiesta già inviata':full?'Posti esauriti':'Richiedi posto'}</button></div></article>`}).join(''):'<div class="card empty">Nessun gruppo previsto per questo giorno.</div>';
     let mine=bookings;document.getElementById('myBookings').innerHTML=mine.length?mine.map(b=>{let l=lessons.find(x=>x.id===b.lessonId),canCancel=['pending','confirmed'].includes(b.status);return `<div class="rowitem"><div><b>${l?l.day+' · '+l.time:'Lezione rimossa'}</b><div class="meta">${l?escapeHtml(l.level):''}</div></div><div class="actions"><span class="pill ${b.status==='confirmed'?'green':b.status==='pending'?'gold':b.status==='cancelled'?'':'red'}">${statusText(b.status)}</span>${canCancel?`<button class="no" onclick="cancelBooking(${b.id})">Annulla</button>`:''}</div></div>`}).join(''):'<div class="empty">Non hai ancora richieste.</div>';
