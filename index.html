@@ -228,20 +228,11 @@ async function submitRegistration(){
   }catch(err){message.textContent='Errore: '+(err.message||'impossibile inviare la richiesta');}
 }
 async function adminRegistrationAction(action,requestId){
-  let groupPlan=null;
-  if(action==='approve'){
-    const selector=document.getElementById('approval-plan-'+requestId);
-    groupPlan=selector?.value||'';
-    if(!['limited','unlimited'].includes(groupPlan)){
-      alert('Seleziona il piano dell’allievo prima di approvare.');
-      return;
-    }
-  }
-  const label=action==='approve'?'approvare questa iscrizione con il piano selezionato':'rifiutare questa iscrizione';
+  const label=action==='approve'?'approvare questa iscrizione':'rifiutare questa iscrizione';
   if(!confirm('Vuoi '+label+'?'))return;
   try{
     const {data,error}=await supabaseClient.functions.invoke('admin-registration-requests',{
-      body:{action,request_id:requestId,...(action==='approve'?{group_plan:groupPlan}:{})}
+      body:{action,request_id:requestId}
     });
     if(error){
       let detail=error.message||'Errore di comunicazione.';
@@ -269,7 +260,7 @@ async function loadRegistrationRequests(){
     }
     if(!data||data.success!==true)throw new Error(data?.error||'Risposta non valida.');
     const requests=data.requests||[];
-    box.innerHTML=requests.length?requests.map(r=>`<div class="rowitem"><div style="flex:1;min-width:180px"><b>${escapeHtml(r.full_name)}</b><div class="meta">Codice scelto: <b>${escapeHtml(r.code)}</b></div><div class="meta">Ricevuta: ${new Date(r.created_at).toLocaleString('it-IT')}</div><div class="formrow" style="margin-top:9px"><label class="meta" for="approval-plan-${escapeHtml(r.id)}">Piano deciso dalla Direzione</label><select id="approval-plan-${escapeHtml(r.id)}"><option value="" selected disabled>Seleziona il piano</option><option value="limited">Limitato – 3 gruppi al mese</option><option value="unlimited">Illimitato</option></select></div></div><div class="actions"><button class="ok" onclick="adminRegistrationAction('approve','${escapeHtml(r.id)}')">Approva</button><button class="no" onclick="adminRegistrationAction('reject','${escapeHtml(r.id)}')">Rifiuta</button></div></div>`).join(''):'<div class="empty">Nessuna nuova iscrizione in attesa.</div>';
+    box.innerHTML=requests.length?requests.map(r=>`<div class="rowitem"><div style="flex:1;min-width:180px"><b>${escapeHtml(r.full_name)}</b><div class="meta">Codice scelto: <b>${escapeHtml(r.code)}</b></div><div class="meta">Ricevuta: ${new Date(r.created_at).toLocaleString('it-IT')}</div></div><div class="actions"><button class="ok" onclick="adminRegistrationAction('approve','${escapeHtml(r.id)}')">Approva</button><button class="no" onclick="adminRegistrationAction('reject','${escapeHtml(r.id)}')">Rifiuta</button></div></div>`).join(''):'<div class="empty">Nessuna nuova iscrizione in attesa.</div>';
   }catch(err){box.innerHTML='<div class="empty">Non riesco a caricare le richieste: '+escapeHtml(err.message||'errore')+'</div>';}
 }
 
@@ -277,7 +268,7 @@ async function loadStudents(){
   const box=document.getElementById('studentsList');if(!box)return;box.innerHTML='<div class="empty">Caricamento allievi...</div>';
   try{const {data,error}=await supabaseClient.from('profiles').select('id,full_name,active,created_at,group_plan,monthly_group_limit').eq('role','student').order('full_name',{ascending:true});if(error)throw error;
     document.getElementById('studentCount').textContent=(data.length||0)+' allievi';
-    box.innerHTML=data.length?data.map(s=>{const plan=s.group_plan==='limited'?'limited':'unlimited';return `<div class="rowitem"><div style="flex:1;min-width:180px"><b>${escapeHtml(s.full_name||'Nome non disponibile')}</b><div class="meta">${s.active?'Profilo attivo':'Profilo disattivato'} · Piano: ${plan==='limited'?'3 gruppi al mese':'Illimitati'}</div><div class="formrow" style="margin:7px 0 0"><select id="plan-${escapeHtml(s.id)}"><option value="unlimited" ${plan==='unlimited'?'selected':''}>Illimitati</option><option value="limited" ${plan==='limited'?'selected':''}>3 gruppi al mese</option></select><button class="outline" onclick="saveStudentPlan('${escapeHtml(s.id)}')">Salva piano</button><button class="outline" onclick="resetStudentCode('${escapeHtml(s.id)}','${escapeHtml(s.full_name||'Allievo')}')">Rigenera codice</button></div></div><span class="pill ${s.active?'green':'red'}">${s.active?'Attivo':'Disattivato'}</span></div>`}).join(''):'<div class="empty">Nessun allievo registrato.</div>';
+    box.innerHTML=data.length?data.map(s=>{const plan=s.group_plan==='limited'?'limited':'unlimited';return `<div class="rowitem"><div style="flex:1;min-width:180px"><b>${escapeHtml(s.full_name||'Nome non disponibile')}</b><div class="meta">${s.active?'Profilo attivo':'Profilo disattivato'} · Piano: ${plan==='limited'?'3 gruppi al mese':'Illimitati'}</div><div class="formrow" style="margin:7px 0 0"><select id="plan-${escapeHtml(s.id)}"><option value="unlimited" ${plan==='unlimited'?'selected':''}>Illimitati</option><option value="limited" ${plan==='limited'?'selected':''}>3 gruppi al mese</option></select><button class="outline" onclick="saveStudentPlan('${escapeHtml(s.id)}')">Salva piano</button><button class="outline" onclick="resetStudentCode('${escapeHtml(s.id)}','${escapeHtml(s.full_name||'Allievo')}')">Rigenera codice</button><button class="no" onclick="deleteStudent('${escapeHtml(s.id)}','${escapeHtml(s.full_name||'Allievo')}')">Elimina profilo</button></div></div><span class="pill ${s.active?'green':'red'}">${s.active?'Attivo':'Disattivato'}</span></div>`}).join(''):'<div class="empty">Nessun allievo registrato.</div>';
   }catch(err){box.innerHTML='<div class="empty">Non riesco a caricare l’elenco: '+escapeHtml(err.message||'errore')+'</div>';}
 }
 function escapeHtml(value){return String(value).replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));}
@@ -289,6 +280,24 @@ function generateStudentCode(){
   document.getElementById('newStudentCode').value=code;
   return code;
 }
+async function deleteStudent(studentId,studentName){
+  const confirmation=prompt('ATTENZIONE: il profilo, il codice e tutte le prenotazioni di '+studentName+' verranno eliminati definitivamente.\n\nPer confermare, scrivi ELIMINA:');
+  if(confirmation!=='ELIMINA')return;
+  try{
+    const {data,error}=await supabaseClient.functions.invoke('delete-student',{body:{student_id:studentId}});
+    if(error){
+      let detail=error.message||'Errore di comunicazione.';
+      try{const response=error.context?.clone?error.context.clone():error.context;if(response&&typeof response.json==='function'){const payload=await response.json();detail=payload.error||detail;}}catch(_){}
+      throw new Error(detail);
+    }
+    if(!data||data.success!==true)throw new Error(data?.error||'Eliminazione non confermata.');
+    alert(data.message||'Profilo eliminato definitivamente.');
+    await loadStudents();
+    await refreshData();
+    render();
+  }catch(err){alert('Errore: '+(err.message||'impossibile eliminare il profilo'));}
+}
+
 async function resetStudentCode(studentId,studentName){
   if(!confirm('Rigenerare il codice di accesso per '+studentName+'? Il vecchio codice smetterà subito di funzionare.'))return;
   const code=generateStudentCode();
