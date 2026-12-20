@@ -49,6 +49,22 @@
 @media(max-width:560px){.student-dashboard{grid-template-columns:1fr 1fr;gap:9px}.student-tile{min-height:125px;padding:14px}.student-tile strong{font-size:14px}.student-tile small{font-size:11px}}
 
 .event-poster{width:100%;max-height:520px;object-fit:contain;background:#f4f6f8;border-radius:12px;margin-top:10px;cursor:zoom-in}
+
+.student-welcome{display:flex;align-items:center;gap:18px;background:linear-gradient(135deg,#fff,#f8f5ef);border:1px solid #e8dfd1;border-radius:18px;padding:18px 20px;margin:12px 0 18px;box-shadow:0 5px 16px rgba(32,43,58,.045)}
+.student-avatar-wrap{position:relative;flex:0 0 76px;width:76px;height:76px}
+.student-avatar{width:76px;height:76px;border-radius:50%;object-fit:cover;background:#e8eff5;border:3px solid #fff;box-shadow:0 2px 10px rgba(32,43,58,.12)}
+.student-avatar-placeholder{width:76px;height:76px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:#e8eff5;color:#365b7d;font-size:30px;border:3px solid #fff;box-shadow:0 2px 10px rgba(32,43,58,.12)}
+.student-avatar-edit{position:absolute;right:-4px;bottom:-4px;width:29px;height:29px;border-radius:50%;padding:0;background:#202b3a;color:#fff;border:2px solid #fff;font-size:15px}
+.student-welcome-copy{min-width:0;flex:1}
+.student-welcome-copy .eyebrow{margin-bottom:4px}
+.student-welcome-copy h2{margin:0;font-size:clamp(20px,3vw,26px);font-weight:650;letter-spacing:-.02em}
+.student-welcome-copy p{margin:4px 0 0;color:var(--muted);font-size:12px}
+.student-photo-status{font-size:11px;color:var(--muted);margin:7px 0 0}
+.student-life-quote{text-align:center;color:#8a8175;margin:28px auto 10px;padding:18px 12px 10px;max-width:620px}
+.student-life-quote blockquote{margin:0;font-family:"Segoe Script","Brush Script MT","Apple Chancery","URW Chancery L",cursive;font-style:italic;font-weight:400;font-size:clamp(19px,3vw,24px);line-height:1.55;letter-spacing:.015em}
+.student-life-quote cite{display:block;margin-top:7px;font-family:Georgia,serif;font-size:12px;font-style:normal;letter-spacing:.12em;color:#a18d70}
+@media(max-width:560px){.student-welcome{gap:13px;padding:15px}.student-avatar-wrap,.student-avatar,.student-avatar-placeholder{width:64px;height:64px;flex-basis:64px}.student-avatar-placeholder{font-size:25px}}
+
 </style>
 </head>
 <body>
@@ -104,6 +120,20 @@
 <section id="appView" class="hidden">
 <div class="hero"><div class="eyebrow">ARTHUR MURRAY MILANO</div><h1 id="pageTitle">Le tue lezioni</h1><p class="sub" id="pageSub">Scegli una lezione e invia la richiesta di prenotazione.</p></div>
 <div id="studentView" class="hidden">
+<div class="student-welcome">
+  <div class="student-avatar-wrap">
+    <img id="studentAvatarImage" class="student-avatar hidden" alt="Foto profilo allievo">
+    <div id="studentAvatarPlaceholder" class="student-avatar-placeholder">☺</div>
+    <button class="student-avatar-edit" type="button" title="Carica o cambia foto profilo" onclick="document.getElementById('studentAvatarFile').click()">✎</button>
+    <input id="studentAvatarFile" type="file" accept="image/jpeg,image/png,image/webp" class="hidden" onchange="uploadStudentAvatar(this.files[0])">
+  </div>
+  <div class="student-welcome-copy">
+    <div class="eyebrow">AREA PERSONALE</div>
+    <h2 id="studentWelcomeTitle">BENVENUT* </h2>
+    <p>La tua esperienza di ballo, sempre con te.</p>
+    <p id="studentPhotoStatus" class="student-photo-status">Aggiungi una foto profilo.</p>
+  </div>
+</div>
 <div class="student-dashboard">
   <button class="student-tile student-tile-calendar" onclick="showStudentSection('calendar')"><span>🗓️</span><strong>Calendario</strong><small>Consulta il calendario mensile</small></button>
   <button class="student-tile student-tile-confirmed" onclick="showStudentSection('confirmed')"><span>✓</span><strong>Appuntamenti confermati</strong><small>Lezioni approvate dalla Direzione</small></button>
@@ -125,7 +155,12 @@
 <div id="studentSection-team" class="student-section hidden"><div class="sectionhead"><h2>Il Team</h2><button class="back-dashboard" onclick="showStudentSection('home')">← Area personale</button></div><div class="grid" id="publicTeacherList"></div></div>
 <div id="studentBookingArea">
 <div class="sectionhead"><h2>Calendario settimanale</h2><span class="pill">Settimana tipo</span></div><div class="week" id="studentDays"></div><div class="sectionhead"><h2>Lezioni disponibili</h2><span class="meta" id="weekLabel"></span></div><div class="grid" id="lessonCards"></div><div class="sectionhead"><h2>Le mie richieste</h2></div><div class="card" id="myBookings"></div>
-</div></div>
+</div>
+<div class="student-life-quote">
+  <blockquote>“Mentre la tua vita scorre ricordati di viverla”</blockquote>
+  <cite>A. SCHIAVO</cite>
+</div>
+</div>
 <div id="adminView" class="hidden">
 <div class="admin-summary"><div class="stats"><div class="stat"><b id="pendingCount">0</b><span>Da approvare</span></div><div class="stat"><b id="confirmedCount">0</b><span>Confermati</span></div><div class="stat"><b id="openCount">0</b><span>Posti liberi</span></div></div></div>
 <div id="adminHome">
@@ -311,12 +346,74 @@ async function login(){
       const {data,error}=await supabaseClient.functions.invoke('student-login',{body:{code}});
       if(error||!data||!data.success)throw new Error(data?.error||'Codice allievo non riconosciuto.');
       currentUser=data.student.name;window.currentStudentId=data.student.id;studentToken=data.token||'';
+      await loadStudentProfile();
       if(!studentToken)throw new Error('Accesso non completato: manca il token personale.');logged=true;
     }
     if(role!=='teacher'){await refreshData();await loadCalendars();await loadSchoolEvents();}
     document.getElementById('loginView').classList.add('hidden');document.getElementById('appView').classList.remove('hidden');
     if(role==='admin'){await loadStudents();await loadRegistrationRequests();}if(role==='teacher'){document.getElementById('studentView').classList.add('hidden');document.getElementById('adminView').classList.add('hidden');document.getElementById('teacherView').classList.remove('hidden');document.getElementById('pageTitle').textContent='Area insegnante';document.getElementById('pageSub').textContent='Gestisci il tuo profilo.';document.getElementById('teacherOwnBio').value=window.currentTeacher.bio||'';}else{document.getElementById('teacherView').classList.add('hidden');render();}
   }catch(err){errorBox.textContent=err.message||'Errore durante l’accesso.';}
+}
+
+
+let currentStudentProfile = null;
+async function loadStudentProfile(){
+  const {data,error}=await supabaseClient.functions.invoke('student-profile',{
+    body:{action:'get'},
+    headers:{Authorization:'Bearer '+studentToken}
+  });
+  if(error) throw error;
+  if(!data?.success) throw new Error(data?.error||'Impossibile caricare il profilo allievo.');
+  currentStudentProfile=data.profile||{};
+  const title=document.getElementById('studentWelcomeTitle');
+  if(title) title.textContent='BENVENUT* '+(currentStudentProfile.full_name||currentUser||'');
+  const img=document.getElementById('studentAvatarImage');
+  const placeholder=document.getElementById('studentAvatarPlaceholder');
+  const status=document.getElementById('studentPhotoStatus');
+  if(currentStudentProfile.avatar_url){
+    img.src=currentStudentProfile.avatar_url;
+    img.classList.remove('hidden');
+    placeholder.classList.add('hidden');
+    if(status) status.textContent='La tua foto profilo è aggiornata.';
+  }else{
+    img.removeAttribute('src');
+    img.classList.add('hidden');
+    placeholder.classList.remove('hidden');
+    if(status) status.textContent='Aggiungi una foto profilo.';
+  }
+}
+async function uploadStudentAvatar(file){
+  if(!file) return;
+  const status=document.getElementById('studentPhotoStatus');
+  if(!['image/jpeg','image/png','image/webp'].includes(file.type)){
+    if(status) status.textContent='Usa una foto JPG, PNG o WEBP.';
+    return;
+  }
+  if(file.size>4*1024*1024){
+    if(status) status.textContent='La foto deve essere inferiore a 4 MB.';
+    return;
+  }
+  if(status) status.textContent='Caricamento foto in corso...';
+  try{
+    const base64=await new Promise((resolve,reject)=>{
+      const reader=new FileReader();
+      reader.onload=()=>resolve(String(reader.result).split(',')[1]||'');
+      reader.onerror=()=>reject(new Error('Impossibile leggere il file.'));
+      reader.readAsDataURL(file);
+    });
+    const {data,error}=await supabaseClient.functions.invoke('student-profile',{
+      body:{action:'upload',photo_base64:base64,mime_type:file.type,file_name:file.name},
+      headers:{Authorization:'Bearer '+studentToken}
+    });
+    if(error) throw error;
+    if(!data?.success) throw new Error(data?.error||'Caricamento non riuscito.');
+    await loadStudentProfile();
+  }catch(e){
+    if(status) status.textContent='Errore: '+(e.message||'caricamento non riuscito.');
+  }finally{
+    const input=document.getElementById('studentAvatarFile');
+    if(input) input.value='';
+  }
 }
 
 function showRegistration(show){
