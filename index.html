@@ -228,11 +228,20 @@ async function submitRegistration(){
   }catch(err){message.textContent='Errore: '+(err.message||'impossibile inviare la richiesta');}
 }
 async function adminRegistrationAction(action,requestId){
-  const label=action==='approve'?'approvare questa iscrizione':'rifiutare questa iscrizione';
+  let groupPlan=null;
+  if(action==='approve'){
+    const selector=document.getElementById('approval-plan-'+requestId);
+    groupPlan=selector?.value||'';
+    if(!['limited','unlimited'].includes(groupPlan)){
+      alert('Seleziona il piano dell’allievo prima di approvare.');
+      return;
+    }
+  }
+  const label=action==='approve'?'approvare questa iscrizione con il piano selezionato':'rifiutare questa iscrizione';
   if(!confirm('Vuoi '+label+'?'))return;
   try{
     const {data,error}=await supabaseClient.functions.invoke('admin-registration-requests',{
-      body:{action,request_id:requestId}
+      body:{action,request_id:requestId,...(action==='approve'?{group_plan:groupPlan}:{})}
     });
     if(error){
       let detail=error.message||'Errore di comunicazione.';
@@ -260,7 +269,7 @@ async function loadRegistrationRequests(){
     }
     if(!data||data.success!==true)throw new Error(data?.error||'Risposta non valida.');
     const requests=data.requests||[];
-    box.innerHTML=requests.length?requests.map(r=>`<div class="rowitem"><div style="flex:1;min-width:180px"><b>${escapeHtml(r.full_name)}</b><div class="meta">Codice scelto: <b>${escapeHtml(r.code)}</b></div><div class="meta">Ricevuta: ${new Date(r.created_at).toLocaleString('it-IT')}</div></div><div class="actions"><button class="ok" onclick="adminRegistrationAction('approve','${escapeHtml(r.id)}')">Approva</button><button class="no" onclick="adminRegistrationAction('reject','${escapeHtml(r.id)}')">Rifiuta</button></div></div>`).join(''):'<div class="empty">Nessuna nuova iscrizione in attesa.</div>';
+    box.innerHTML=requests.length?requests.map(r=>`<div class="rowitem"><div style="flex:1;min-width:180px"><b>${escapeHtml(r.full_name)}</b><div class="meta">Codice scelto: <b>${escapeHtml(r.code)}</b></div><div class="meta">Ricevuta: ${new Date(r.created_at).toLocaleString('it-IT')}</div><div class="formrow" style="margin-top:9px"><label class="meta" for="approval-plan-${escapeHtml(r.id)}">Piano deciso dalla Direzione</label><select id="approval-plan-${escapeHtml(r.id)}"><option value="" selected disabled>Seleziona il piano</option><option value="limited">Limitato – 3 gruppi al mese</option><option value="unlimited">Illimitato</option></select></div></div><div class="actions"><button class="ok" onclick="adminRegistrationAction('approve','${escapeHtml(r.id)}')">Approva</button><button class="no" onclick="adminRegistrationAction('reject','${escapeHtml(r.id)}')">Rifiuta</button></div></div>`).join(''):'<div class="empty">Nessuna nuova iscrizione in attesa.</div>';
   }catch(err){box.innerHTML='<div class="empty">Non riesco a caricare le richieste: '+escapeHtml(err.message||'errore')+'</div>';}
 }
 
