@@ -53,6 +53,8 @@
 .student-tile-confirmed{background:#e8f1ea}
 .student-tile-rejected{background:#f8e7e5}
 .student-tile-events{background:#f8eedc}
+.student-tile-gift{background:linear-gradient(135deg,#f6ead2,#ead5ad);color:#654a20;text-decoration:none}
+.student-tile-gift:hover{filter:brightness(.98);transform:translateY(-2px)}
 .student-section{margin:12px 0 22px}
 .tile-events{background:#f8eedc!important;color:#202b3a!important}
 @media(max-width:560px){.student-dashboard{grid-template-columns:1fr 1fr;gap:9px}.student-tile{min-height:125px;padding:14px}.student-tile strong{font-size:14px}.student-tile small{font-size:11px}}
@@ -173,6 +175,7 @@
   <button class="student-tile student-tile-rejected" onclick="showStudentSection('rejected')"><span>↩</span><strong>Appuntamenti rifiutati</strong><small>Richieste non approvate</small></button>
   <button class="student-tile student-tile-events" onclick="showStudentSection('events')"><span>🎉</span><strong>Prossimi eventi</strong><small>Stage, feste e appuntamenti speciali</small></button>
   <button class="student-tile student-tile-calendar" onclick="showStudentSection('team')"><span>🤝</span><strong>Il Team</strong><small>Conosci i nostri insegnanti</small></button>
+  <a class="student-tile student-tile-gift" href="https://arthurmurraymilano.it/buoni-regalo" target="_blank" rel="noopener noreferrer"><span>🎁</span><strong>GIFT CARD</strong><small>Regala la magia del ballo</small></a>
 </div>
 <div id="studentSection-calendar" class="student-section hidden">
   <div class="sectionhead"><h2>Calendario mensile</h2><button class="back-dashboard" onclick="showStudentSection('home')">← Area personale</button></div>
