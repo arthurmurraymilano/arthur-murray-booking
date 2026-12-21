@@ -253,7 +253,8 @@
 const SUPABASE_URL = 'https://pdvbujmoipccciacjotq.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_uKIMd4v1ZVZwc7gyl-JYdA_qAY_X_SK';
 const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
-supabaseClient.auth.onAuthStateChange((event) => {
+supabaseClient.auth.onAuthStateChange((event, session) => {
+  if(session && (role==='admin'||role==='teacher')) roleSessions[role]=session;
   if (event === 'PASSWORD_RECOVERY') {
     document.getElementById('loginView').classList.remove('hidden');
     document.getElementById('appView').classList.add('hidden');
@@ -269,11 +270,41 @@ supabaseClient.auth.onAuthStateChange((event) => {
 });
 const days=['Lunedì','Martedì','Mercoledì','Giovedì','Venerdì','Sabato','Domenica'];
 let role='student',logged=false,selectedDay='Lunedì',currentUser='',lessons=[],bookings=[];
+const roleSessions={};
 let studentToken='';
 let monthlyCalendars=[];
 let calendarLoadError='';
 
-function showRole(r){role=r;showRegistration(false);showTeacherRegistration(false);document.getElementById('showRegistrationButton').classList.toggle('hidden',r!=='student');document.getElementById('showTeacherRegistrationButton').classList.toggle('hidden',r!=='teacher');document.getElementById('forgotTeacherPasswordButton').classList.toggle('hidden',r!=='teacher');document.getElementById('teacherPasswordResetPanel').classList.add('hidden');document.getElementById('loginButton').classList.remove('hidden');document.getElementById('studentTab').classList.toggle('active',r==='student');document.getElementById('adminTab').classList.toggle('active',r==='admin');document.getElementById('teacherTab').classList.toggle('active',r==='teacher');document.getElementById('loginTitle').textContent=r==='student'?'Benvenuto':r==='admin'?'Accesso direzione':'Accesso insegnanti';document.getElementById('loginDesc').textContent=r==='student'?'Inserisci il tuo codice personale per vedere le lezioni.':r==='admin'?'Inserisci email e password della Direzione.':'Inserisci email e password del tuo account insegnante.';document.getElementById('studentLoginFields').classList.toggle('hidden',r!=='student');document.getElementById('adminLoginFields').classList.toggle('hidden',r==='student');document.getElementById('adminEmail').placeholder=r==='teacher'?'Email insegnante':'Email Direzione';document.getElementById('loginError').textContent='';}
+async function showRole(r){
+  if(logged&&r===role){if(role==='student')showStudentSection('home');if(role==='admin')showAdminSection('home');return;}
+  if(logged&&r!==role){
+    if(r==='student'&&studentToken){role='student';currentUser=currentStudentProfile?.full_name||currentUser;document.getElementById('loginView').classList.add('hidden');document.getElementById('appView').classList.remove('hidden');render();showStudentSection('home');return;}
+    if(roleSessions[r]){
+      try{
+        const {access_token,refresh_token}=roleSessions[r];
+        const {data,error}=await supabaseClient.auth.setSession({access_token,refresh_token});
+        if(error)throw error;
+        if(data?.session)roleSessions[r]=data.session;
+        role=r;logged=true;document.getElementById('loginView').classList.add('hidden');document.getElementById('appView').classList.remove('hidden');
+        if(r==='teacher'){
+          const {data:tp,error:te}=await supabaseClient.from('teacher_profiles').select('id,full_name,team_role,bio,photo_path,active').eq('id',data.user.id).single();
+          if(te||!tp||!tp.active)throw new Error('Account insegnante non più attivo.');
+          window.currentTeacher=tp;currentUser=tp.full_name;
+          document.getElementById('studentView').classList.add('hidden');document.getElementById('adminView').classList.add('hidden');document.getElementById('teacherView').classList.remove('hidden');
+          document.getElementById('pageTitle').textContent='Area insegnante';document.getElementById('pageSub').textContent='Gestisci il tuo profilo.';document.getElementById('teacherOwnBio').value=tp.bio||'';
+        }else{
+          const {data:profile,error:pe}=await supabaseClient.from('profiles').select('full_name,role,active').eq('id',data.user.id).single();
+          if(pe||!profile||profile.role!=='admin'||!profile.active)throw new Error('Account non autorizzato alla Direzione.');
+          currentUser=profile.full_name||'Direzione';await refreshData();await loadCalendars();await loadSchoolEvents();await loadStudents();await loadRegistrationRequests();render();showAdminSection('home');
+        }
+        document.getElementById('studentTab').classList.toggle('active',r==='student');document.getElementById('adminTab').classList.toggle('active',r==='admin');document.getElementById('teacherTab').classList.toggle('active',r==='teacher');
+        return;
+      }catch(err){alert('Non riesco a riaprire questa area: '+(err.message||'sessione scaduta')+'. Accedi di nuovo.');}
+    }
+    // First access to this role: show its login form without logging out the current role.
+    document.getElementById('appView').classList.add('hidden');document.getElementById('loginView').classList.remove('hidden');
+  }
+  role=r;showRegistration(false);showTeacherRegistration(false);document.getElementById('showRegistrationButton').classList.toggle('hidden',r!=='student');document.getElementById('showTeacherRegistrationButton').classList.toggle('hidden',r!=='teacher');document.getElementById('forgotTeacherPasswordButton').classList.toggle('hidden',r!=='teacher');document.getElementById('teacherPasswordResetPanel').classList.add('hidden');document.getElementById('loginButton').classList.remove('hidden');document.getElementById('studentTab').classList.toggle('active',r==='student');document.getElementById('adminTab').classList.toggle('active',r==='admin');document.getElementById('teacherTab').classList.toggle('active',r==='teacher');document.getElementById('loginTitle').textContent=r==='student'?'Benvenuto':r==='admin'?'Accesso direzione':'Accesso insegnanti';document.getElementById('loginDesc').textContent=r==='student'?'Inserisci il tuo codice personale per vedere le lezioni.':r==='admin'?'Inserisci email e password della Direzione.':'Inserisci email e password del tuo account insegnante.';document.getElementById('studentLoginFields').classList.toggle('hidden',r!=='student');document.getElementById('adminLoginFields').classList.toggle('hidden',r==='student');document.getElementById('adminEmail').placeholder=r==='teacher'?'Email insegnante':'Email Direzione';document.getElementById('loginError').textContent='';}
 async function bookingApi(action,extra={}){
   let token=studentToken;
   if(role==='admin'){
@@ -353,7 +384,7 @@ async function login(){
   try{
     if(role==='admin'||role==='teacher'){
       const email=document.getElementById('adminEmail').value.trim(),password=document.getElementById('adminPassword').value;
-      const {data,error}=await supabaseClient.auth.signInWithPassword({email,password});if(error)throw error;
+      const {data,error}=await supabaseClient.auth.signInWithPassword({email,password});if(error)throw error;if(data.session)roleSessions[role]=data.session;
       if(role==='admin'){
         const {data:profile,error:profileError}=await supabaseClient.from('profiles').select('full_name,role,active').eq('id',data.user.id).single();
         if(profileError)throw new Error('Errore nella lettura del profilo: '+profileError.message);
@@ -665,6 +696,10 @@ async function loadSchoolEvents(){
 }
 function showStudentSection(section){
   const home=section==='home';
+  // In una sezione mostriamo una sola pagina alla volta, senza lasciare la dashboard sopra.
+  document.querySelector('.student-life-quote')?.classList.toggle('hidden',!home);
+  document.querySelector('.student-welcome')?.classList.toggle('hidden',!home);
+  document.querySelector('.student-dashboard')?.classList.toggle('hidden',!home);
   document.getElementById('studentBookingArea')?.classList.toggle('hidden',!home);
   ['calendar','confirmed','rejected','events','team'].forEach(name=>{
     document.getElementById('studentSection-'+name)?.classList.toggle('hidden',section!==name);
@@ -880,6 +915,7 @@ async function deactivateTeacher(id){if(!confirm('Disattivare questo insegnante?
 function showAdminSection(section){
   const home=document.getElementById('adminHome');
   if(home)home.classList.toggle('hidden',section!=='home');
+  document.querySelector('#adminView .admin-summary')?.classList.toggle('hidden',section!=='home');
   ['students','requests','groups','calendar','events','team'].forEach(name=>{
     const panel=document.getElementById('adminSection-'+name);
     if(panel)panel.classList.toggle('hidden',section!==name);
