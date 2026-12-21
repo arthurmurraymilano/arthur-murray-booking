@@ -64,6 +64,11 @@
 .student-tile-events{background:#f8eedc}
 .student-tile-gift{background:linear-gradient(135deg,#f6ead2,#ead5ad);color:#654a20;text-decoration:none}
 .student-tile-gift:hover{filter:brightness(.98);transform:translateY(-2px)}
+.student-tile-contacts{background:#e8eff5;color:#29445e}.student-tile-contacts:hover{filter:brightness(.98);transform:translateY(-2px)}
+/* Home allievi: tutti i riquadri coordinati con la barra superiore */
+.student-dashboard .student-tile{background:linear-gradient(115deg,#202B3A,#31465d)!important;color:#fff!important;text-decoration:none;border:1px solid rgba(255,255,255,.12);transition:transform .15s,box-shadow .15s,filter .15s}
+.student-dashboard .student-tile strong,.student-dashboard .student-tile small,.student-dashboard .student-tile span{color:#fff!important}
+.student-dashboard .student-tile:hover{filter:brightness(1.12);transform:translateY(-2px);box-shadow:0 8px 20px rgba(32,43,58,.18)}
 .student-section{margin:12px 0 22px}
 .tile-events{background:#f8eedc!important;color:#202b3a!important}
 @media(max-width:560px){.student-dashboard{grid-template-columns:1fr 1fr;gap:9px}.student-tile{min-height:125px;padding:14px}.student-tile strong{font-size:14px}.student-tile small{font-size:11px}}
@@ -203,11 +208,11 @@
 </div>
 <div class="student-dashboard">
   <button class="student-tile student-tile-calendar" onclick="showStudentSection('calendar')"><span>🗓️</span><strong>Calendario</strong><small>Consulta il calendario mensile</small></button>
-  <button class="student-tile student-tile-confirmed" onclick="showStudentSection('confirmed')"><span>✓</span><strong>Appuntamenti confermati</strong><small>Lezioni approvate dalla Direzione</small></button>
-  <button class="student-tile student-tile-rejected" onclick="showStudentSection('rejected')"><span>↩</span><strong>Appuntamenti rifiutati</strong><small>Richieste non approvate</small></button>
   <button class="student-tile student-tile-events" onclick="showStudentSection('events')"><span>🎉</span><strong>Prossimi eventi</strong><small>Stage, feste e appuntamenti speciali</small></button>
   <button class="student-tile student-tile-calendar" onclick="showStudentSection('team')"><span>🤝</span><strong>Il Team</strong><small>Conosci i nostri insegnanti</small></button>
+  <button class="student-tile student-tile-confirmed" onclick="showStudentSection('confirmed')"><span>✓</span><strong>Appuntamenti confermati</strong><small>Lezioni approvate dalla Direzione</small></button>
   <a class="student-tile student-tile-gift" href="https://arthurmurraymilano.it/buoni-regalo" target="_blank" rel="noopener noreferrer"><span>🎁</span><strong>GIFT CARD</strong><small>Regala la magia del ballo</small></a>
+  <button class="student-tile student-tile-contacts" onclick="showStudentSection('contacts')"><span>☎️</span><strong>Contatti</strong><small>Telefono, email, WhatsApp e PEC</small></button>
 </div>
 <div id="studentSection-calendar" class="student-section hidden">
   <div class="sectionhead"><h2>Calendario mensile</h2><button class="back-dashboard" onclick="showStudentSection('home')">← Area personale</button></div>
@@ -221,6 +226,7 @@
 <div id="studentSection-rejected" class="student-section hidden"><div class="sectionhead"><h2>Appuntamenti rifiutati</h2><button class="back-dashboard" onclick="showStudentSection('home')">← Area personale</button></div><div class="card" id="studentRejectedList"></div></div>
 <div id="studentSection-events" class="student-section hidden"><div class="sectionhead"><h2>Prossimi eventi</h2><button class="back-dashboard" onclick="showStudentSection('home')">← Area personale</button></div><div id="studentEventsList"></div></div>
 <div id="studentSection-team" class="student-section hidden"><div class="sectionhead"><h2>Il Team</h2><button class="back-dashboard" onclick="showStudentSection('home')">← Area personale</button></div><div class="grid" id="publicTeacherList"></div></div>
+<div id="studentSection-contacts" class="student-section hidden"><div class="sectionhead"><h2>Contatti</h2><button class="back-dashboard" onclick="showStudentSection('home')">← Area personale</button></div><div class="card" id="studentContactsList"><div class="empty">Caricamento contatti...</div></div></div>
 <div id="studentBookingArea">
 <div class="sectionhead"><h2>Calendario settimanale</h2><span class="pill">Settimana tipo</span></div><div class="week" id="studentDays"></div><div class="sectionhead"><h2>Lezioni disponibili</h2><span class="meta" id="weekLabel"></span></div><div class="grid" id="lessonCards"></div><div class="sectionhead" style="margin-top:22px"><button class="outline" type="button" id="toggleMyBookingsButton" onclick="toggleMyBookings()" aria-expanded="false">＋ Le mie richieste</button></div><div id="myBookingsPanel" class="hidden"><div class="card" id="myBookings"></div></div>
 </div>
@@ -237,6 +243,7 @@
     <button class="admin-tile tile-calendar" onclick="showAdminSection('calendar')"><span class="tile-icon">🗓️</span><strong>Calendari mensili</strong><small>Caricamento, anteprima e archivio</small></button>
     <button class="admin-tile tile-events" onclick="showAdminSection('events')"><span class="tile-icon">🎉</span><strong>Prossimi eventi</strong><small>Locandine, mese e archivio eventi</small></button>
     <button class="admin-tile tile-students" onclick="showAdminSection('team')"><span class="tile-icon">🤝</span><strong>Il Team</strong><small>Crea e gestisci gli insegnanti</small></button>
+    <button class="admin-tile tile-calendar" onclick="showAdminSection('contacts')"><span class="tile-icon">☎️</span><strong>Contatti</strong><small>Telefono, email, WhatsApp e PEC visibili agli allievi</small></button>
   </div>
   <div class="sectionhead"><h2>Richieste da approvare</h2><span class="pill gold">Approvazione manuale</span></div>
   <div class="card" id="pendingList"></div>
@@ -277,6 +284,16 @@
  <div class="card"><h3>Nuovo insegnante</h3><div class="formrow"><input id="teacherName" placeholder="Nome e cognome"><input id="teacherEmail" type="email" placeholder="Email di accesso"><input id="teacherPassword" type="password" placeholder="Password iniziale"></div><div class="formrow"><input id="teacherTeamRole" placeholder="Ruolo nel team (es. Teacher, Manager, Receptionist)"><input id="teacherBio" placeholder="Biografia iniziale"><input id="teacherPhoto" type="file" accept="image/jpeg,image/png"></div><button class="primary" onclick="createTeacher()">Crea insegnante</button><p class="note" id="teacherAdminMessage"></p></div>
  <div class="sectionhead"><h2>Richieste di registrazione</h2><button class="outline" onclick="loadTeacherRegistrationRequests()">Aggiorna</button></div><div class="card" id="teacherRegistrationRequests"><div class="empty">Caricamento richieste...</div></div>
  <div class="sectionhead"><h2>Insegnanti registrati</h2><button class="outline" onclick="loadTeachers()">Aggiorna</button></div><div class="grid" id="adminTeacherList"></div>
+</div>
+<div id="adminSection-contacts" class="admin-panel hidden">
+  <div class="admin-panel-head"><h2>Contatti della scuola</h2><button class="back-dashboard" onclick="showAdminSection('home')">← Dashboard</button></div>
+  <div class="card section-accent-calendar">
+    <p class="meta">Inserisci i recapiti che gli allievi vedranno nella scheda Contatti della loro home. Lascia vuoto un campo se non vuoi mostrarlo.</p>
+    <div class="formrow"><input id="contactPhone" type="tel" maxlength="60" placeholder="Telefono"><input id="contactEmail" type="email" maxlength="254" placeholder="Email"></div>
+    <div class="formrow"><input id="contactWhatsapp" type="tel" maxlength="60" placeholder="WhatsApp (numero con prefisso)"><input id="contactPec" type="email" maxlength="254" placeholder="PEC"></div>
+    <div class="actions"><button class="primary" id="saveSchoolContactsButton" onclick="saveSchoolContacts()">Salva contatti</button></div>
+    <p id="schoolContactsAdminMessage" class="note"></p>
+  </div>
 </div>
 <div id="adminSection-calendar" class="admin-panel hidden">
   <div class="admin-panel-head"><h2>Calendari mensili</h2><button class="back-dashboard" onclick="showAdminSection('home')">← Dashboard</button></div>
@@ -713,6 +730,64 @@ async function loadSchoolEvents(){
     schoolEvents=(data||[]).map(e=>({...e,imageUrl:supabaseClient.storage.from('monthly-calendars').getPublicUrl(e.storage_path).data.publicUrl}));
   }catch(err){schoolEvents=[];eventsLoadError=err.message||'Errore caricamento eventi';}
 }
+
+let schoolContactsCache={phone:'',email:'',whatsapp:'',pec:''};
+function contactValue(id){return (document.getElementById(id)?.value||'').trim();}
+function contactHref(kind,value){
+  const raw=String(value||'').trim();
+  if(!raw)return '';
+  if(kind==='phone'||kind==='whatsapp')return 'tel:'+raw.replace(/[^\d+]/g,'');
+  return 'mailto:'+raw;
+}
+function renderSchoolContacts(){
+  const box=document.getElementById('studentContactsList');
+  if(!box)return;
+  const items=[
+    ['Telefono',schoolContactsCache.phone,contactHref('phone',schoolContactsCache.phone),'☎️'],
+    ['Email',schoolContactsCache.email,contactHref('email',schoolContactsCache.email),'✉️'],
+    ['WhatsApp',schoolContactsCache.whatsapp,'https://wa.me/'+String(schoolContactsCache.whatsapp||'').replace(/\D/g,''),'💬'],
+    ['PEC',schoolContactsCache.pec,contactHref('pec',schoolContactsCache.pec),'📩']
+  ].filter(item=>item[1]);
+  box.innerHTML=items.length?items.map(([label,value,href,icon])=>`<div class="rowitem"><div><b>${icon} ${label}</b><div class="meta">${escapeHtml(value)}</div></div><a class="outline" href="${escapeHtml(href)}" ${label==='WhatsApp'?'target="_blank" rel="noopener noreferrer"':''}>Contatta</a></div>`).join(''):'<div class="empty">I contatti della scuola non sono ancora stati inseriti.</div>';
+}
+async function loadSchoolContacts(studentView){
+  const message=document.getElementById('schoolContactsAdminMessage');
+  try{
+    const {data,error}=await supabaseClient.from('school_contacts').select('phone,email,whatsapp,pec').eq('id',true).maybeSingle();
+    if(error)throw error;
+    schoolContactsCache={phone:data?.phone||'',email:data?.email||'',whatsapp:data?.whatsapp||'',pec:data?.pec||''};
+    if(!studentView){
+      document.getElementById('contactPhone').value=schoolContactsCache.phone;
+      document.getElementById('contactEmail').value=schoolContactsCache.email;
+      document.getElementById('contactWhatsapp').value=schoolContactsCache.whatsapp;
+      document.getElementById('contactPec').value=schoolContactsCache.pec;
+      if(message)message.textContent='Contatti caricati. Modifica i campi e salva.';
+    }else renderSchoolContacts();
+  }catch(err){
+    if(studentView){
+      const box=document.getElementById('studentContactsList');
+      if(box)box.innerHTML='<div class="empty">Non riesco a caricare i contatti. Riprova più tardi.</div>';
+    }else if(message)message.textContent='Errore caricamento contatti: '+(err.message||'verifica la configurazione Supabase.');
+  }
+}
+async function saveSchoolContacts(){
+  const message=document.getElementById('schoolContactsAdminMessage');
+  const button=document.getElementById('saveSchoolContactsButton');
+  const payload={id:true,phone:contactValue('contactPhone'),email:contactValue('contactEmail'),whatsapp:contactValue('contactWhatsapp'),pec:contactValue('contactPec')};
+  try{
+    if(button)button.disabled=true;
+    const {data:sessionData,error:sessionError}=await supabaseClient.auth.getSession();
+    if(sessionError)throw sessionError;
+    const user=sessionData.session?.user;
+    if(!user)throw new Error('Sessione Direzione non valida. Effettua di nuovo l’accesso.');
+    const {error}=await supabaseClient.from('school_contacts').upsert({...payload,updated_by:user.id,updated_at:new Date().toISOString()},{onConflict:'id'});
+    if(error)throw error;
+    schoolContactsCache={phone:payload.phone,email:payload.email,whatsapp:payload.whatsapp,pec:payload.pec};
+    if(message)message.textContent='Contatti salvati correttamente. Ora sono visibili agli allievi.';
+  }catch(err){
+    if(message)message.textContent='Errore: '+(err.message||'impossibile salvare i contatti.');
+  }finally{if(button)button.disabled=false;}
+}
 function showStudentSection(section){
   const home=section==='home';
   document.getElementById('studentView')?.classList.toggle('student-home-active',home);
@@ -720,13 +795,14 @@ function showStudentSection(section){
   document.querySelector('.student-welcome')?.classList.toggle('hidden',!home);
   document.querySelector('.student-dashboard')?.classList.toggle('hidden',!home);
   document.getElementById('studentBookingArea')?.classList.toggle('hidden',!home);
-  ['calendar','confirmed','rejected','events','team'].forEach(name=>{
+  ['calendar','confirmed','rejected','events','team','contacts'].forEach(name=>{
     document.getElementById('studentSection-'+name)?.classList.toggle('hidden',section!==name);
   });
   if(section==='calendar')renderStudentCalendar();
   if(section==='confirmed'||section==='rejected')renderStudentBookingLists();
   if(section==='events')renderStudentEvents();
   if(section==='team')loadTeachers(true);
+  if(section==='contacts')loadSchoolContacts(true);
   window.scrollTo({top:0,behavior:'smooth'});
 }
 function renderStudentBookingLists(){
@@ -1023,7 +1099,7 @@ function showAdminSection(section){
   const home=document.getElementById('adminHome');
   document.querySelector('.admin-summary')?.classList.toggle('hidden',section!=='home');
   if(home)home.classList.toggle('hidden',section!=='home');
-  ['students','requests','groups','calendar','events','team'].forEach(name=>{
+  ['students','requests','groups','calendar','events','team','contacts'].forEach(name=>{
     const panel=document.getElementById('adminSection-'+name);
     if(panel)panel.classList.toggle('hidden',section!==name);
   });
@@ -1032,6 +1108,7 @@ function showAdminSection(section){
   if(section==='calendar')renderAdminCalendars();
   if(section==='events')renderAdminEvents();
   if(section==='team'){loadTeachers();loadTeacherRegistrationRequests();}
+  if(section==='contacts')loadSchoolContacts(false);
   window.scrollTo({top:0,behavior:'smooth'});
 }
 function showDays(){document.getElementById('studentDays').innerHTML=days.map(d=>`<button class="day ${d===selectedDay?'active':''}" onclick="selectedDay='${d}';render()">${d}</button>`).join('');}
