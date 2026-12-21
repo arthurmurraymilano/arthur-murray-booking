@@ -65,11 +65,22 @@
 .student-tile-gift{background:linear-gradient(135deg,#f6ead2,#ead5ad);color:#654a20;text-decoration:none}
 .student-tile-gift:hover{filter:brightness(.98);transform:translateY(-2px)}
 .student-tile-contacts{background:#e8eff5;color:#29445e}.student-tile-contacts:hover{filter:brightness(.98);transform:translateY(-2px)}
-/* Home allievi: tutti i riquadri coordinati con la barra superiore */
-.student-dashboard .student-tile{background:linear-gradient(115deg,#202B3A,#31465d)!important;color:#fff!important;text-decoration:none;border:1px solid rgba(255,255,255,.12);transition:transform .15s,box-shadow .15s,filter .15s}
-.student-dashboard .student-tile strong,.student-dashboard .student-tile small,.student-dashboard .student-tile span{color:#fff!important}
-.student-dashboard .student-tile:hover{filter:brightness(1.12);transform:translateY(-2px);box-shadow:0 8px 20px rgba(32,43,58,.18)}
+/* Home allievi: menu compatto, colori navy invariati */
+.student-menu{margin:12px 0 14px;border:1px solid rgba(32,43,58,.14);border-radius:14px;background:#fff;box-shadow:0 3px 12px rgba(32,43,58,.06);overflow:hidden}
+.student-menu summary{list-style:none;cursor:pointer;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:13px 16px;font-weight:750;color:#fff;background:linear-gradient(115deg,#202B3A,#31465d)}
+.student-menu summary::-webkit-details-marker{display:none}
+.student-menu summary:after{content:'＋';font-size:20px;line-height:1}
+.student-menu[open] summary:after{content:'−'}
+.student-menu .student-dashboard{margin:0;padding:12px;gap:9px}
+.student-menu .student-tile{min-height:84px;padding:12px 14px;gap:4px}
+.student-menu .student-tile span{font-size:20px}
+.student-menu .student-tile strong{font-size:14px}
+.student-menu .student-tile small{font-size:11px}
+.student-menu .student-tile{background:linear-gradient(115deg,#202B3A,#31465d)!important;color:#fff!important;text-decoration:none;border:1px solid rgba(255,255,255,.12);transition:transform .15s,box-shadow .15s,filter .15s}
+.student-menu .student-tile strong,.student-menu .student-tile small,.student-menu .student-tile span{color:#fff!important}
+.student-menu .student-tile:hover{filter:brightness(1.12);transform:translateY(-2px);box-shadow:0 8px 20px rgba(32,43,58,.18)}
 .student-section{margin:12px 0 22px}
+@media(max-width:560px){.student-menu .student-dashboard{grid-template-columns:1fr 1fr;padding:9px;gap:8px}.student-menu .student-tile{min-height:76px;padding:10px}.student-menu .student-tile strong{font-size:13px}.student-menu .student-tile small{font-size:10px}}
 .tile-events{background:#f8eedc!important;color:#202b3a!important}
 @media(max-width:560px){.student-dashboard{grid-template-columns:1fr 1fr;gap:9px}.student-tile{min-height:125px;padding:14px}.student-tile strong{font-size:14px}.student-tile small{font-size:11px}}
 
@@ -206,14 +217,17 @@
     <p id="studentPhotoStatus" class="student-photo-status">Aggiungi una foto profilo.</p>
   </div>
 </div>
-<div class="student-dashboard">
-  <button class="student-tile student-tile-calendar" onclick="showStudentSection('calendar')"><span>🗓️</span><strong>Calendario</strong><small>Consulta il calendario mensile</small></button>
-  <button class="student-tile student-tile-events" onclick="showStudentSection('events')"><span>🎉</span><strong>Prossimi eventi</strong><small>Stage, feste e appuntamenti speciali</small></button>
-  <button class="student-tile student-tile-calendar" onclick="showStudentSection('team')"><span>🤝</span><strong>Il Team</strong><small>Conosci i nostri insegnanti</small></button>
-  <button class="student-tile student-tile-confirmed" onclick="showStudentSection('confirmed')"><span>✓</span><strong>Appuntamenti confermati</strong><small>Lezioni approvate dalla Direzione</small></button>
-  <a class="student-tile student-tile-gift" href="https://arthurmurraymilano.it/buoni-regalo" target="_blank" rel="noopener noreferrer"><span>🎁</span><strong>GIFT CARD</strong><small>Regala la magia del ballo</small></a>
-  <button class="student-tile student-tile-contacts" onclick="showStudentSection('contacts')"><span>☎️</span><strong>Contatti</strong><small>Telefono, email, WhatsApp e PEC</small></button>
-</div>
+<details class="student-menu">
+  <summary>Menu allievo <span style="font-weight:500;font-size:12px;opacity:.85">Eventi · Team · Conferme · Contatti</span></summary>
+  <div class="student-dashboard">
+    <button class="student-tile student-tile-calendar" onclick="showStudentSection('calendar')"><span>🗓️</span><strong>Calendario</strong><small>Consulta il calendario mensile</small></button>
+    <button class="student-tile student-tile-events" onclick="showStudentSection('events')"><span>🎉</span><strong>Prossimi eventi</strong><small>Stage, feste e appuntamenti speciali</small></button>
+    <button class="student-tile student-tile-calendar" onclick="showStudentSection('team')"><span>🤝</span><strong>Il Team</strong><small>Conosci i nostri insegnanti</small></button>
+    <button class="student-tile student-tile-confirmed" onclick="showStudentSection('confirmed')"><span>✓</span><strong>Appuntamenti confermati</strong><small>Lezioni approvate dalla Direzione</small></button>
+    <a class="student-tile student-tile-gift" href="https://arthurmurraymilano.it/buoni-regalo" target="_blank" rel="noopener noreferrer"><span>🎁</span><strong>GIFT CARD</strong><small>Regala la magia del ballo</small></a>
+    <button class="student-tile student-tile-contacts" onclick="showStudentSection('contacts')"><span>☎️</span><strong>Contatti</strong><small>Telefono, email, WhatsApp, PEC e sedi</small></button>
+  </div>
+</details>
 <div id="studentSection-calendar" class="student-section hidden">
   <div class="sectionhead"><h2>Calendario mensile</h2><button class="back-dashboard" onclick="showStudentSection('home')">← Area personale</button></div>
   <div id="studentCalendarSection" class="card">
@@ -226,7 +240,7 @@
 <div id="studentSection-rejected" class="student-section hidden"><div class="sectionhead"><h2>Appuntamenti rifiutati</h2><button class="back-dashboard" onclick="showStudentSection('home')">← Area personale</button></div><div class="card" id="studentRejectedList"></div></div>
 <div id="studentSection-events" class="student-section hidden"><div class="sectionhead"><h2>Prossimi eventi</h2><button class="back-dashboard" onclick="showStudentSection('home')">← Area personale</button></div><div id="studentEventsList"></div></div>
 <div id="studentSection-team" class="student-section hidden"><div class="sectionhead"><h2>Il Team</h2><button class="back-dashboard" onclick="showStudentSection('home')">← Area personale</button></div><div class="grid" id="publicTeacherList"></div></div>
-<div id="studentSection-contacts" class="student-section hidden"><div class="sectionhead"><h2>Contatti</h2><button class="back-dashboard" onclick="showStudentSection('home')">← Area personale</button></div><div class="card" id="studentContactsList"><div class="empty">Caricamento contatti...</div></div></div>
+<div id="studentSection-contacts" class="student-section hidden"><div class="sectionhead"><h2>Contatti</h2><button class="back-dashboard" onclick="showStudentSection('home')">← Area personale</button></div><div class="card" id="studentContactsList"><div class="empty">Caricamento contatti...</div></div><div class="card" id="studentLocationsList" style="margin-top:12px"><div class="empty">Caricamento sedi...</div></div></div>
 <div id="studentBookingArea">
 <div class="sectionhead"><h2>Calendario settimanale</h2><span class="pill">Settimana tipo</span></div><div class="week" id="studentDays"></div><div class="sectionhead"><h2>Lezioni disponibili</h2><span class="meta" id="weekLabel"></span></div><div class="grid" id="lessonCards"></div><div class="sectionhead" style="margin-top:22px"><button class="outline" type="button" id="toggleMyBookingsButton" onclick="toggleMyBookings()" aria-expanded="false">＋ Le mie richieste</button></div><div id="myBookingsPanel" class="hidden"><div class="card" id="myBookings"></div></div>
 </div>
@@ -288,11 +302,23 @@
 <div id="adminSection-contacts" class="admin-panel hidden">
   <div class="admin-panel-head"><h2>Contatti della scuola</h2><button class="back-dashboard" onclick="showAdminSection('home')">← Dashboard</button></div>
   <div class="card section-accent-calendar">
-    <p class="meta">Inserisci i recapiti che gli allievi vedranno nella scheda Contatti della loro home. Lascia vuoto un campo se non vuoi mostrarlo.</p>
+    <h3>Recapiti</h3>
+    <p class="meta">Inserisci i recapiti che gli allievi vedranno nella scheda Contatti. Lascia vuoto un campo se non vuoi mostrarlo.</p>
     <div class="formrow"><input id="contactPhone" type="tel" maxlength="60" placeholder="Telefono"><input id="contactEmail" type="email" maxlength="254" placeholder="Email"></div>
     <div class="formrow"><input id="contactWhatsapp" type="tel" maxlength="60" placeholder="WhatsApp (numero con prefisso)"><input id="contactPec" type="email" maxlength="254" placeholder="PEC"></div>
     <div class="actions"><button class="primary" id="saveSchoolContactsButton" onclick="saveSchoolContacts()">Salva contatti</button></div>
     <p id="schoolContactsAdminMessage" class="note"></p>
+  </div>
+  <div class="card section-accent-calendar" style="margin-top:14px">
+    <h3>Sedi e indirizzi</h3>
+    <p class="meta">Gestisci la sede attuale e aggiungi in futuro altre sedi. Gli allievi vedranno le sedi attive e potranno aprirle su Google Maps.</p>
+    <input id="locationEditId" type="hidden">
+    <div class="formrow"><input id="locationName" maxlength="100" placeholder="Nome sede (es. Arthur Murray Milano)"><input id="locationAddress" maxlength="240" placeholder="Indirizzo completo (via, CAP, città)"></div>
+    <div class="formrow"><input id="locationMapsUrl" maxlength="500" placeholder="Link Google Maps (facoltativo)"></div>
+    <label style="display:flex;align-items:center;gap:8px;margin:8px 0"><input id="locationPrimary" type="checkbox" style="width:auto"> Sede principale</label>
+    <div class="actions"><button class="primary" id="saveLocationButton" onclick="saveSchoolLocation()">Salva sede</button><button class="outline" type="button" onclick="resetLocationForm()">Annulla</button></div>
+    <p id="schoolLocationsAdminMessage" class="note"></p>
+    <div id="schoolLocationsAdminList"></div>
   </div>
 </div>
 <div id="adminSection-calendar" class="admin-panel hidden">
@@ -732,6 +758,75 @@ async function loadSchoolEvents(){
 }
 
 let schoolContactsCache={phone:'',email:'',whatsapp:'',pec:''};
+let schoolLocationsCache=[];
+function mapsLinkForLocation(location){
+  const custom=String(location.maps_url||'').trim();
+  if(/^https:\/\//i.test(custom))return custom;
+  return 'https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(location.address||'');
+}
+function renderSchoolLocations(studentView=false){
+  const studentBox=document.getElementById('studentLocationsList');
+  if(studentView&&studentBox){
+    const active=schoolLocationsCache.filter(x=>x.active);
+    studentBox.innerHTML=active.length?'<h3 style="margin:0 0 8px">Sedi della scuola</h3>'+active.map(x=>`<div class="rowitem"><div><b>${escapeHtml(x.name||'Sede')}</b><div class="meta">${escapeHtml(x.address||'')}</div>${x.is_primary?'<span class="pill gold">Sede principale</span>':''}</div><a class="outline" href="${escapeHtml(mapsLinkForLocation(x))}" target="_blank" rel="noopener noreferrer">Apri Maps</a></div>`).join(''):'<div class="empty">Le sedi della scuola non sono ancora state inserite.</div>';
+  }
+  const adminBox=document.getElementById('schoolLocationsAdminList');
+  if(!studentView&&adminBox){
+    adminBox.innerHTML=schoolLocationsCache.length?schoolLocationsCache.map(x=>`<div class="rowitem"><div><b>${escapeHtml(x.name||'Sede')}</b><div class="meta">${escapeHtml(x.address||'')}</div><div class="meta">${x.active?'Attiva':'Disattivata'}${x.is_primary?' · Principale':''}</div></div><div class="actions"><button class="outline" onclick="editSchoolLocation('${x.id}')">Modifica</button><button class="outline" onclick="toggleSchoolLocation('${x.id}',${!x.active})">${x.active?'Disattiva':'Riattiva'}</button></div></div>`).join(''):'<div class="empty">Nessuna sede inserita. Aggiungi la sede principale qui sopra.</div>';
+  }
+}
+async function loadSchoolLocations(studentView=false){
+  const message=document.getElementById('schoolLocationsAdminMessage');
+  try{
+    const {data,error}=await supabaseClient.from('school_locations').select('id,name,address,maps_url,is_primary,active').order('is_primary',{ascending:false}).order('name',{ascending:true});
+    if(error)throw error;
+    schoolLocationsCache=data||[];
+    renderSchoolLocations(studentView);
+    if(message&&!studentView)message.textContent='Sedi aggiornate.';
+  }catch(err){
+    if(message&&!studentView)message.textContent='Errore caricamento sedi: '+(err.message||'verifica la configurazione Supabase.');
+    if(studentView&&document.getElementById('studentLocationsList'))document.getElementById('studentLocationsList').innerHTML='<div class="empty">Non riesco a caricare le sedi. Riprova più tardi.</div>';
+  }
+}
+function resetLocationForm(){
+  ['locationEditId','locationName','locationAddress','locationMapsUrl'].forEach(id=>{const el=document.getElementById(id);if(el)el.value='';});
+  const primary=document.getElementById('locationPrimary');if(primary)primary.checked=false;
+  const button=document.getElementById('saveLocationButton');if(button)button.textContent='Salva sede';
+}
+function editSchoolLocation(id){
+  const x=schoolLocationsCache.find(item=>item.id===id);if(!x)return;
+  document.getElementById('locationEditId').value=x.id;
+  document.getElementById('locationName').value=x.name||'';
+  document.getElementById('locationAddress').value=x.address||'';
+  document.getElementById('locationMapsUrl').value=x.maps_url||'';
+  document.getElementById('locationPrimary').checked=!!x.is_primary;
+  document.getElementById('saveLocationButton').textContent='Aggiorna sede';
+  document.getElementById('locationName').focus();
+}
+async function saveSchoolLocation(){
+  const message=document.getElementById('schoolLocationsAdminMessage');
+  const id=document.getElementById('locationEditId').value.trim();
+  const name=document.getElementById('locationName').value.trim();
+  const address=document.getElementById('locationAddress').value.trim();
+  const maps_url=document.getElementById('locationMapsUrl').value.trim();
+  const is_primary=document.getElementById('locationPrimary').checked;
+  if(!name||!address){if(message)message.textContent='Inserisci almeno il nome della sede e l’indirizzo completo.';return;}
+  if(maps_url&&!/^https:\/\//i.test(maps_url)){if(message)message.textContent='Il link Google Maps deve iniziare con https://';return;}
+  try{
+    const {data:sessionData,error:sessionError}=await supabaseClient.auth.getSession();if(sessionError)throw sessionError;
+    if(!sessionData.session?.user)throw new Error('Sessione Direzione non valida. Effettua di nuovo l’accesso.');
+    if(is_primary){const {error}=await supabaseClient.from('school_locations').update({is_primary:false}).neq('id',id||'00000000-0000-0000-0000-000000000000');if(error)throw error;}
+    const payload={name,address,maps_url,is_primary,active:true};
+    const result=id?await supabaseClient.from('school_locations').update(payload).eq('id',id):await supabaseClient.from('school_locations').insert(payload);
+    if(result.error)throw result.error;
+    resetLocationForm();await loadSchoolLocations(false);if(message)message.textContent='Sede salvata correttamente.';
+  }catch(err){if(message)message.textContent='Errore: '+(err.message||'impossibile salvare la sede.');}
+}
+async function toggleSchoolLocation(id,active){
+  const message=document.getElementById('schoolLocationsAdminMessage');
+  try{const {error}=await supabaseClient.from('school_locations').update({active}).eq('id',id);if(error)throw error;await loadSchoolLocations(false);if(message)message.textContent=active?'Sede riattivata.':'Sede disattivata.';}
+  catch(err){if(message)message.textContent='Errore: '+(err.message||'operazione non riuscita.');}
+}
 function contactValue(id){return (document.getElementById(id)?.value||'').trim();}
 function contactHref(kind,value){
   const raw=String(value||'').trim();
@@ -790,6 +885,7 @@ async function saveSchoolContacts(){
 }
 function showStudentSection(section){
   const home=section==='home';
+  const menu=document.querySelector('.student-menu');if(menu)menu.open=false;
   document.getElementById('studentView')?.classList.toggle('student-home-active',home);
   document.querySelector('.student-life-quote')?.classList.toggle('hidden',!home);
   document.querySelector('.student-welcome')?.classList.toggle('hidden',!home);
@@ -802,7 +898,7 @@ function showStudentSection(section){
   if(section==='confirmed'||section==='rejected')renderStudentBookingLists();
   if(section==='events')renderStudentEvents();
   if(section==='team')loadTeachers(true);
-  if(section==='contacts')loadSchoolContacts(true);
+  if(section==='contacts'){loadSchoolContacts(true);loadSchoolLocations(true);}
   window.scrollTo({top:0,behavior:'smooth'});
 }
 function renderStudentBookingLists(){
@@ -1108,7 +1204,7 @@ function showAdminSection(section){
   if(section==='calendar')renderAdminCalendars();
   if(section==='events')renderAdminEvents();
   if(section==='team'){loadTeachers();loadTeacherRegistrationRequests();}
-  if(section==='contacts')loadSchoolContacts(false);
+  if(section==='contacts'){loadSchoolContacts(false);loadSchoolLocations(false);}
   window.scrollTo({top:0,behavior:'smooth'});
 }
 function showDays(){document.getElementById('studentDays').innerHTML=days.map(d=>`<button class="day ${d===selectedDay?'active':''}" onclick="selectedDay='${d}';render()">${d}</button>`).join('');}
