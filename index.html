@@ -224,7 +224,7 @@
     <p class="meta">Inserisci gli eventi della scuola e carica la locandina in JPG o PNG. Gli allievi li vedranno divisi per mese.</p>
     <div class="calendar-toolbar"><label class="meta" for="eventTitle">Titolo evento</label><input id="eventTitle" type="text" maxlength="120" placeholder="Es. Festa di Natale / Stage Salsa"><label class="meta" for="eventMonth">Data evento</label><input id="eventMonth" type="date"></div>
     <div class="event-admin-fields"><input id="eventLocation" type="text" maxlength="220" placeholder="Location · nome del locale e indirizzo"><textarea id="eventDescription" maxlength="3000" placeholder="Descrizione dell'evento: programma, orari, dettagli e informazioni utili..."></textarea></div>
-    <div class="calendar-toolbar"><label class="meta" for="eventFile">Locandina JPG o PNG</label><input id="eventFile" type="file" accept="image/jpeg,image/png"><button class="primary" onclick="uploadSchoolEvent()">Pubblica evento</button></div>
+    <div class="calendar-toolbar"><label class="meta" for="eventFile">Locandina JPG o PNG</label><input id="eventFile" type="file" accept="image/jpeg,image/png"><button class="primary" id="saveSchoolEventButton" onclick="saveSchoolEvent()">Pubblica evento</button><button class="outline hidden" id="cancelSchoolEventEditButton" onclick="cancelSchoolEventEdit()">Annulla modifica</button></div>
     <p id="eventUploadMessage" class="note"></p><div id="adminEventsList"></div>
   </div>
 </div>
@@ -694,30 +694,95 @@ function renderStudentEvents(){
   schoolEvents.forEach(e=>{const m=String(e.event_month).slice(0,7);(groups[m]??=[]).push(e);});
   box.innerHTML=Object.keys(groups).sort().map(m=>`<section class="card" style="margin-bottom:14px"><h3 style="text-transform:capitalize">${escapeHtml(monthLabel(m))}</h3>${groups[m].map(e=>`<article class="card" style="margin-top:12px"><b>${escapeHtml(e.title)}</b><div class="event-detail-layout"><img class="event-poster" src="${escapeHtml(e.imageUrl)}" alt="Locandina ${escapeHtml(e.title)}" onclick="openCalendarLightbox('${escapeHtml(e.imageUrl)}')"><div class="event-info-panel"><h4>Informazioni sull'evento</h4><p><b>Data:</b> ${escapeHtml(new Intl.DateTimeFormat('it-IT',{day:'numeric',month:'long',year:'numeric'}).format(new Date(e.event_month+'T12:00:00')))}</p>${e.location?`<p class="event-info-location">📍 ${escapeHtml(e.location)}</p>`:''}${e.description?`<p>${escapeHtml(e.description)}</p>`:'<p class="meta">Ulteriori dettagli saranno comunicati dalla Direzione.</p>'}</div></div></article>`).join('')}</section>`).join('');
 }
+let editingSchoolEventId=null;
+let editingSchoolEventOldPath=null;
+
+function resetSchoolEventForm(){
+  editingSchoolEventId=null;
+  editingSchoolEventOldPath=null;
+  ['eventTitle','eventMonth','eventLocation','eventDescription','eventFile'].forEach(id=>{
+    const el=document.getElementById(id);if(el)el.value='';
+  });
+  const button=document.getElementById('saveSchoolEventButton');
+  if(button)button.textContent='Pubblica evento';
+  document.getElementById('cancelSchoolEventEditButton')?.classList.add('hidden');
+}
+function cancelSchoolEventEdit(){
+  resetSchoolEventForm();
+  const message=document.getElementById('eventUploadMessage');
+  if(message)message.textContent='Modifica annullata.';
+}
+function editSchoolEvent(id){
+  const event=schoolEvents.find(e=>String(e.id)===String(id));
+  if(!event){alert('Non trovo questo evento. Aggiorna l’elenco e riprova.');return;}
+  editingSchoolEventId=event.id;
+  editingSchoolEventOldPath=event.storage_path;
+  document.getElementById('eventTitle').value=event.title||'';
+  document.getElementById('eventMonth').value=String(event.event_month||'').slice(0,10);
+  document.getElementById('eventLocation').value=event.location||'';
+  document.getElementById('eventDescription').value=event.description||'';
+  document.getElementById('eventFile').value='';
+  document.getElementById('saveSchoolEventButton').textContent='Salva modifiche';
+  document.getElementById('cancelSchoolEventEditButton').classList.remove('hidden');
+  document.getElementById('eventUploadMessage').textContent='Stai modificando: '+(event.title||'evento')+'. Se non scegli una nuova locandina, resterà quella attuale.';
+  window.scrollTo({top:0,behavior:'smooth'});
+}
 function renderAdminEvents(){
   const box=document.getElementById('adminEventsList');if(!box)return;
   if(eventsLoadError){box.innerHTML='<div class="calendar-empty">Errore caricamento eventi: '+escapeHtml(eventsLoadError)+'</div>';return;}
-  box.innerHTML=schoolEvents.length?schoolEvents.map(e=>`<div class="calendar-list-item"><div><b>${escapeHtml(e.title)}</b><div class="meta">${escapeHtml(new Intl.DateTimeFormat('it-IT',{day:'numeric',month:'long',year:'numeric'}).format(new Date(e.event_month+'T12:00:00')))}${e.location?' · '+escapeHtml(e.location):''}</div>${e.description?`<div class="meta">${escapeHtml(e.description.slice(0,140))}${e.description.length>140?'…':''}</div>`:''}</div><div class="actions"><button class="outline" onclick="openCalendarLightbox('${escapeHtml(e.imageUrl)}')">Anteprima</button><button class="no" onclick="deleteSchoolEvent('${escapeHtml(e.id)}','${escapeHtml(e.storage_path)}')">Elimina</button></div></div>`).join(''):'<div class="calendar-empty">Nessun evento pubblicato.</div>';
+  box.innerHTML=schoolEvents.length?schoolEvents.map(e=>`<div class="calendar-list-item"><div><b>${escapeHtml(e.title)}</b><div class="meta">${escapeHtml(new Intl.DateTimeFormat('it-IT',{day:'numeric',month:'long',year:'numeric'}).format(new Date(e.event_month+'T12:00:00')))}${e.location?' · '+escapeHtml(e.location):''}</div>${e.description?`<div class="meta">${escapeHtml(e.description.slice(0,140))}${e.description.length>140?'…':''}</div>`:''}</div><div class="actions"><button class="outline" onclick="openCalendarLightbox('${escapeHtml(e.imageUrl)}')">Anteprima</button><button class="outline" onclick="editSchoolEvent('${escapeHtml(e.id)}')">Modifica</button><button class="no" onclick="deleteSchoolEvent('${escapeHtml(e.id)}','${escapeHtml(e.storage_path)}')">Elimina</button></div></div>`).join(''):'<div class="calendar-empty">Nessun evento pubblicato.</div>';
 }
-async function uploadSchoolEvent(){
-  const title=document.getElementById('eventTitle').value.trim(),month=document.getElementById('eventMonth').value,location=document.getElementById('eventLocation').value.trim(),description=document.getElementById('eventDescription').value.trim(),file=document.getElementById('eventFile').files[0],message=document.getElementById('eventUploadMessage');
-  if(!title||!month||!file){message.textContent='Inserisci titolo, data e locandina.';return;}
-  if(!['image/jpeg','image/png'].includes(file.type)){message.textContent='Formato non valido: carica un JPG o PNG.';return;}
-  if(file.size>15*1024*1024){message.textContent='Il file è troppo grande. Massimo 15 MB.';return;}
-  message.textContent='Caricamento in corso...';
+async function saveSchoolEvent(){
+  const title=document.getElementById('eventTitle').value.trim();
+  const month=document.getElementById('eventMonth').value;
+  const location=document.getElementById('eventLocation').value.trim();
+  const description=document.getElementById('eventDescription').value.trim();
+  const file=document.getElementById('eventFile').files[0];
+  const message=document.getElementById('eventUploadMessage');
+  const isEditing=editingSchoolEventId!==null;
+  if(!title||!month||(!isEditing&&!file)){message.textContent='Inserisci titolo, data e locandina.';return;}
+  if(file&&!['image/jpeg','image/png'].includes(file.type)){message.textContent='Formato non valido: carica un JPG o PNG.';return;}
+  if(file&&file.size>15*1024*1024){message.textContent='Il file è troppo grande. Massimo 15 MB.';return;}
+  message.textContent=isEditing?'Salvataggio modifiche in corso...':'Pubblicazione in corso...';
+  let newPath=null;
   try{
-    const {data:sessionData,error:sessionError}=await supabaseClient.auth.getSession();if(sessionError)throw sessionError;
-    const user=sessionData.session?.user;if(!user)throw new Error('Sessione Direzione non valida.');
-    const ext=file.type==='image/png'?'png':'jpg',path=`events/${month}/${crypto.randomUUID()}.${ext}`;
-    const {error:uploadError}=await supabaseClient.storage.from('monthly-calendars').upload(path,file,{contentType:file.type,upsert:false});if(uploadError)throw uploadError;
-    const {error:saveError}=await supabaseClient.from('school_events').insert({title,event_month:month,location,description,storage_path:path,original_name:file.name,uploaded_by:user.id});
-    if(saveError){await supabaseClient.storage.from('monthly-calendars').remove([path]);throw saveError;}
-    document.getElementById('eventTitle').value='';document.getElementById('eventLocation').value='';document.getElementById('eventDescription').value='';document.getElementById('eventFile').value='';
-    message.textContent='Evento pubblicato correttamente.';
-    await loadSchoolEvents();renderAdminEvents();
-  }catch(err){message.textContent='Errore: '+(err.message||'verifica le impostazioni Supabase.');}
+    const {data:sessionData,error:sessionError}=await supabaseClient.auth.getSession();
+    if(sessionError)throw sessionError;
+    const user=sessionData.session?.user;
+    if(!user)throw new Error('Sessione Direzione non valida.');
+    if(file){
+      const ext=file.type==='image/png'?'png':'jpg';
+      newPath=`events/${month}/${crypto.randomUUID()}.${ext}`;
+      const {error:uploadError}=await supabaseClient.storage.from('monthly-calendars').upload(newPath,file,{contentType:file.type,upsert:false});
+      if(uploadError)throw uploadError;
+    }
+    if(isEditing){
+      const updates={title,event_month:month,location,description};
+      if(newPath){updates.storage_path=newPath;updates.original_name=file.name;}
+      const {error:saveError}=await supabaseClient.from('school_events').update(updates).eq('id',editingSchoolEventId);
+      if(saveError)throw saveError;
+      if(newPath&&editingSchoolEventOldPath){
+        const {error:removeError}=await supabaseClient.storage.from('monthly-calendars').remove([editingSchoolEventOldPath]);
+        if(removeError)message.textContent='Evento aggiornato, ma non è stato possibile rimuovere la vecchia locandina: '+removeError.message;
+      }
+      if(!message.textContent.startsWith('Evento aggiornato, ma'))message.textContent='Evento modificato correttamente.';
+    }else{
+      const {error:saveError}=await supabaseClient.from('school_events').insert({
+        title,event_month:month,location,description,storage_path:newPath,original_name:file.name,uploaded_by:user.id
+      });
+      if(saveError)throw saveError;
+      message.textContent='Evento pubblicato correttamente.';
+    }
+    resetSchoolEventForm();
+    await loadSchoolEvents();
+    renderAdminEvents();
+  }catch(err){
+    if(newPath)await supabaseClient.storage.from('monthly-calendars').remove([newPath]);
+    message.textContent='Errore: '+(err.message||'verifica le impostazioni Supabase.');
+  }
 }
 async function deleteSchoolEvent(id,path){
+  if(editingSchoolEventId!==null&&String(editingSchoolEventId)===String(id))resetSchoolEventForm();
   if(!confirm('Vuoi eliminare questo evento?'))return;
   try{
     const {error}=await supabaseClient.from('school_events').delete().eq('id',id);if(error)throw error;
