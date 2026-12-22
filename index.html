@@ -143,6 +143,7 @@
   }
 }
 
+.week .day:disabled{opacity:.38;cursor:not-allowed;filter:grayscale(1);pointer-events:none}
 </style>
 </head>
 <body>
@@ -1279,10 +1280,24 @@ function formatGroupDate(dayName,includeYear=false){
     ?{day:'2-digit',month:'long',year:'numeric'}
     :{day:'2-digit',month:'2-digit'});
 }
+function isPastGroupDay(dayName){
+  const date=getDateForWeekday(dayName);
+  if(!date)return false;
+  const today=new Date();
+  today.setHours(0,0,0,0);
+  date.setHours(0,0,0,0);
+  return date<today;
+}
 function showDays(){
+  // Se il giorno selezionato è diventato passato, sposta la selezione a oggi.
+  if(isPastGroupDay(selectedDay)){
+    const todayName=days[(new Date().getDay()+6)%7];
+    selectedDay=todayName;
+  }
   document.getElementById('studentDays').innerHTML=days.map(d=>{
     const date=formatGroupDate(d);
-    return `<button class="day ${d===selectedDay?'active':''}" onclick="selectedDay='${d}';render()"><span>${d}</span><small style="display:block;font-size:.78em;font-weight:600;opacity:.82;margin-top:3px">${date}</small></button>`;
+    const past=isPastGroupDay(d);
+    return `<button class="day ${d===selectedDay?'active':''}" ${past?'disabled aria-disabled="true" title="Giornata passata"':''} onclick="if(!isPastGroupDay('${d}')){selectedDay='${d}';render()}"><span>${d}</span><small style="display:block;font-size:.78em;font-weight:600;opacity:.82;margin-top:3px">${date}</small></button>`;
   }).join('');
 }
 function count(l){return bookings.filter(b=>b.lessonId===l.id&&b.status==='confirmed').length;}
