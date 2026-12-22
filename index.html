@@ -625,11 +625,23 @@ async function loadTeacherRegistrationRequests(){
 }
 
 async function adminRegistrationAction(action,requestId){
+  const body={action,request_id:requestId};
+  if(action==='approve'){
+    const planSelect=document.getElementById('registration-plan-'+requestId);
+    const groupPlan=planSelect?.value;
+    if(!['unlimited','limited'].includes(groupPlan)){
+      alert('Seleziona prima il piano gruppi da assegnare a questo allievo.');
+      planSelect?.focus();
+      return;
+    }
+    body.group_plan=groupPlan;
+    body.monthly_group_limit=groupPlan==='limited'?3:null;
+  }
   const label=action==='approve'?'approvare questa iscrizione':'rifiutare questa iscrizione';
   if(!confirm('Vuoi '+label+'?'))return;
   try{
     const {data,error}=await supabaseClient.functions.invoke('admin-registration-requests',{
-      body:{action,request_id:requestId}
+      body
     });
     if(error){
       let detail=error.message||'Errore di comunicazione.';
@@ -657,7 +669,7 @@ async function loadRegistrationRequests(){
     }
     if(!data||data.success!==true)throw new Error(data?.error||'Risposta non valida.');
     const requests=data.requests||[];
-    box.innerHTML=requests.length?requests.map(r=>`<div class="rowitem"><div style="flex:1;min-width:180px"><b>${escapeHtml(r.full_name)}</b><div class="meta">Codice scelto: <b>${escapeHtml(r.code)}</b></div><div class="meta">Ricevuta: ${new Date(r.created_at).toLocaleString('it-IT')}</div></div><div class="actions"><button class="ok" onclick="adminRegistrationAction('approve','${escapeHtml(r.id)}')">Approva</button><button class="no" onclick="adminRegistrationAction('reject','${escapeHtml(r.id)}')">Rifiuta</button></div></div>`).join(''):'<div class="empty">Nessuna nuova iscrizione in attesa.</div>';
+    box.innerHTML=requests.length?requests.map(r=>`<div class="rowitem"><div style="flex:1;min-width:180px"><b>${escapeHtml(r.full_name)}</b><div class="meta">Codice scelto: <b>${escapeHtml(r.code)}</b></div><div class="meta">Ricevuta: ${new Date(r.created_at).toLocaleString('it-IT')}</div><div class="formrow" style="margin:9px 0 0;align-items:center"><label for="registration-plan-${escapeHtml(r.id)}" class="meta" style="font-weight:700">Piano da assegnare:</label><select id="registration-plan-${escapeHtml(r.id)}" aria-label="Piano gruppi per ${escapeHtml(r.full_name)}" style="width:100%;max-width:260px"><option value="">Seleziona un piano...</option><option value="unlimited">Illimitati</option><option value="limited">3 gruppi al mese</option></select></div></div><div class="actions"><button class="ok" onclick="adminRegistrationAction('approve','${escapeHtml(r.id)}')">Approva</button><button class="no" onclick="adminRegistrationAction('reject','${escapeHtml(r.id)}')">Rifiuta</button></div></div>`).join(''):'<div class="empty">Nessuna nuova iscrizione in attesa.</div>';
   }catch(err){box.innerHTML='<div class="empty">Non riesco a caricare le richieste: '+escapeHtml(err.message||'errore')+'</div>';}
 }
 
