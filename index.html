@@ -27,6 +27,10 @@
 .lightbox img{max-width:96vw;max-height:92vh;object-fit:contain;cursor:zoom-out}
 .lightbox-close{position:absolute;top:14px;right:16px;background:white;color:#111923;font-size:22px;width:44px;height:44px;border-radius:50%;padding:0}
 .teacher-public-card{cursor:pointer;transition:transform .15s,box-shadow .15s}
+.teacher-photo-frame{width:100%;aspect-ratio:3/4;background:#f1f3f6;border-radius:12px;overflow:hidden;display:flex;align-items:center;justify-content:center;margin:0 0 12px}
+.teacher-photo-frame img{display:block;width:100%;height:100%;object-fit:contain;border-radius:12px}
+.teacher-modal-photo{margin-bottom:18px;max-height:65vh}
+.teacher-modal-photo img{width:100%;height:100%;max-height:65vh;object-fit:contain}
 .teacher-public-card:hover,.teacher-public-card:focus{transform:translateY(-2px);box-shadow:0 8px 22px rgba(32,43,58,.12);outline:2px solid rgba(196,154,85,.45);outline-offset:2px}
 .teacher-modal{position:fixed;inset:0;z-index:1100;background:rgba(10,14,20,.72);display:flex;align-items:center;justify-content:center;padding:18px}
 .teacher-modal-card{position:relative;background:#fff;border-radius:20px;padding:24px;width:min(100%,520px);max-height:88vh;overflow:auto;box-shadow:0 18px 55px rgba(0,0,0,.25)}
@@ -1144,7 +1148,7 @@ function openTeacherModal(id){
   if(!teacher)return;
   const url=teacher.photo_path?supabaseClient.storage.from('teacher-photos').getPublicUrl(teacher.photo_path).data.publicUrl:'';
   document.getElementById('teacherModalContent').innerHTML=
-    (url?`<img src="${escapeHtml(url)}" alt="Foto di ${escapeHtml(teacher.full_name)}">`:'')+
+    (url?`<div class="teacher-photo-frame teacher-modal-photo"><img src="${escapeHtml(url)}" alt="Foto di ${escapeHtml(teacher.full_name)}"></div>`:'')+
     `<h2 id="teacherModalName">${escapeHtml(teacher.full_name)}</h2>`+
     `<span class="pill">${escapeHtml(teacher.team_role||'Teacher')}</span>`+
     `<p class="teacher-modal-bio">${escapeHtml(teacher.bio||'Biografia in aggiornamento.')}</p>`;
@@ -1168,8 +1172,8 @@ async function loadTeachers(publicView=false){
  if(publicView)publicTeacherProfiles=data||[];
  const cards=(data||[]).map(t=>{
   const url=t.photo_path?supabaseClient.storage.from('teacher-photos').getPublicUrl(t.photo_path).data.publicUrl:'';
-  if(publicView)return `<article class="card teacher-public-card" role="button" tabindex="0" aria-label="Apri la descrizione di ${escapeHtml(t.full_name)}" onclick="openTeacherModal('${t.id}')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();openTeacherModal('${t.id}')}">${url?`<img src="${url}" style="width:100%;height:230px;object-fit:cover;border-radius:12px" alt="${escapeHtml(t.full_name)}">`:'<div class="calendar-empty">Foto non ancora caricata</div>'}<h3 style="margin-top:12px">${escapeHtml(t.full_name)}</h3><div class="pill">${escapeHtml(t.team_role||'Teacher')}</div><p class="meta" style="margin-top:10px">Clicca per conoscere l’insegnante</p></article>`;
-  return `<article class="card">${url?`<img src="${url}" style="width:100%;height:190px;object-fit:cover;border-radius:12px" alt="${escapeHtml(t.full_name)}">`:'<div class="calendar-empty">Foto non ancora caricata</div>'}<h3 style="margin-top:12px">Modifica profilo</h3><div class="meta">${escapeHtml(t.full_name)}</div><input id="teamname-${t.id}" value="${escapeHtml(t.full_name)}" placeholder="Nome e cognome" style="margin-top:8px"><input id="teamrole-${t.id}" value="${escapeHtml(t.team_role||'Teacher')}" placeholder="Ruolo nel team" style="margin-top:8px"><textarea id="teambio-${t.id}" rows="4" style="width:100%;padding:12px;border:1px solid var(--line);border-radius:10px;margin-top:8px" placeholder="Biografia">${escapeHtml(t.bio||'')}</textarea><label class="meta" style="display:block;margin-top:8px">Sostituisci foto</label><input id="teamphoto-${t.id}" type="file" accept="image/jpeg,image/png"><button class="primary" style="margin-top:8px" onclick="saveTeacherAdminProfile('${t.id}')">Salva profilo</button><button class="outline" style="margin-top:8px" onclick="deactivateTeacher('${t.id}')">Disattiva account</button></article>`;
+  if(publicView)return `<article class="card teacher-public-card" role="button" tabindex="0" aria-label="Apri la descrizione di ${escapeHtml(t.full_name)}" onclick="openTeacherModal('${t.id}')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();openTeacherModal('${t.id}')}">${url?`<div class="teacher-photo-frame"><img src="${url}" alt="${escapeHtml(t.full_name)}"></div>`:'<div class="calendar-empty">Foto non ancora caricata</div>'}<h3 style="margin-top:12px">${escapeHtml(t.full_name)}</h3><div class="pill">${escapeHtml(t.team_role||'Teacher')}</div><p class="meta" style="margin-top:10px">Clicca per conoscere l’insegnante</p></article>`;
+  return `<article class="card">${url?`<div class="teacher-photo-frame"><img src="${url}" alt="${escapeHtml(t.full_name)}"></div>`:'<div class="calendar-empty">Foto non ancora caricata</div>'}<h3 style="margin-top:12px">Modifica profilo</h3><div class="meta">${escapeHtml(t.full_name)}</div><input id="teamname-${t.id}" value="${escapeHtml(t.full_name)}" placeholder="Nome e cognome" style="margin-top:8px"><input id="teamrole-${t.id}" value="${escapeHtml(t.team_role||'Teacher')}" placeholder="Ruolo nel team" style="margin-top:8px"><textarea id="teambio-${t.id}" rows="4" style="width:100%;padding:12px;border:1px solid var(--line);border-radius:10px;margin-top:8px" placeholder="Biografia">${escapeHtml(t.bio||'')}</textarea><label class="meta" style="display:block;margin-top:8px">Sostituisci foto</label><input id="teamphoto-${t.id}" type="file" accept="image/jpeg,image/png"><button class="primary" style="margin-top:8px" onclick="saveTeacherAdminProfile('${t.id}')">Salva profilo</button><button class="outline" style="margin-top:8px" onclick="deactivateTeacher('${t.id}')">Disattiva account</button></article>`;
  }).join('');
  target.innerHTML=cards||'<div class="card empty">Nessun insegnante inserito.</div>';
 }
