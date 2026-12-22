@@ -2,11 +2,6 @@
 <html lang="it">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="theme-color" content="#07143f">
-<link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png">
-<link rel="icon" type="image/png" sizes="48x48" href="/favicon-48.png">
-<link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">
-<link rel="manifest" href="/site.webmanifest">
 <title>Arthur Murray Milano · Booking</title>
 <style>
 :root{--ink:#202B3A;--muted:#667386;--line:#dce4ec;--paper:#f2f5f8;--gold:#C49A55;--green:#28734f;--red:#b42318;--blue:#365b7d;--ice:#E8EFF5;--sage:#E8F1EA;--sand:#F8EEDC;--rose:#F8E7E5}
@@ -393,6 +388,8 @@ const days=['Lunedì','Martedì','Mercoledì','Giovedì','Venerdì','Sabato','Do
 let role='student',logged=false,selectedDay='Lunedì',currentUser='',lessons=[],bookings=[];
 let studentWeekOffset=0;
 let studentToken='';
+let allowedStudentGroups=[];
+let studentGroupAccessRows=[];
 let monthlyCalendars=[];
 let calendarLoadError='';
 
@@ -448,6 +445,7 @@ async function refreshData(){
   const data=await bookingApi('bootstrap');
   lessons=(data.lessons||[]).map(l=>({...l,day:l.day||days[(l.dayOfWeek||0)-1]||'',time:l.time||''}));
   bookings=(data.bookings||[]).map(b=>({...b,lessonId:b.lessonId??b.lesson_id,name:b.name||(role==='student'?currentUser:'Allievo')}));
+  allowedStudentGroups=data.allowedGroups||[];
 }
 async function requestTeacherPasswordReset(){
  const email=document.getElementById('adminEmail').value.trim().toLowerCase();
@@ -710,14 +708,41 @@ function renderStudentsList(){
   const filtered=allStudents.filter(s=>(s.full_name||'').toLocaleLowerCase('it').includes(query));
   const count=document.getElementById('studentCount');
   if(count)count.textContent=query?`${filtered.length} di ${allStudents.length} allievi`:`${allStudents.length} allievi`;
-  box.innerHTML=filtered.length?filtered.map(s=>{const plan=s.group_plan==='limited'?'limited':'unlimited';return `<div class="rowitem"><div style="flex:1;min-width:180px"><b>${escapeHtml(s.full_name||'Nome non disponibile')}</b><div class="meta">${s.active?'Profilo attivo':'Profilo disattivato'} · Piano: ${plan==='limited'?'3 gruppi al mese':'Illimitati'}</div><div class="formrow" style="margin:7px 0 0"><select id="plan-${escapeHtml(s.id)}"><option value="unlimited" ${plan==='unlimited'?'selected':''}>Illimitati</option><option value="limited" ${plan==='limited'?'selected':''}>3 gruppi al mese</option></select><button class="outline" onclick="saveStudentPlan('${escapeHtml(s.id)}')">Salva piano</button><button class="outline" onclick="resetStudentCode('${escapeHtml(s.id)}','${escapeHtml(s.full_name||'Allievo')}')">Rigenera codice</button><button class="no" onclick="deleteStudent('${escapeHtml(s.id)}','${escapeHtml(s.full_name||'Allievo')}')">Elimina profilo</button></div></div><span class="pill ${s.active?'green':'red'}">${s.active?'Attivo':'Disattivato'}</span></div>`}).join(''):(query?'<div class="empty">Nessun allievo trovato. Prova con un altro nome.</div>':'<div class="empty">Nessun allievo registrato.</div>');
+  box.innerHTML=filtered.length?filtered.map(s=>{const plan=s.group_plan==='limited'?'limited':'unlimited';return `<div class="rowitem"><div style="flex:1;min-width:180px"><b>${escapeHtml(s.full_name||'Nome non disponibile')}</b><div class="meta">${s.active?'Profilo attivo':'Profilo disattivato'} · Piano: ${plan==='limited'?'3 gruppi al mese':'Illimitati'}</div><div class="formrow" style="margin:7px 0 0"><select id="plan-${escapeHtml(s.id)}"><option value="unlimited" ${plan==='unlimited'?'selected':''}>Illimitati</option><option value="limited" ${plan==='limited'?'selected':''}>3 gruppi al mese</option></select><button class="outline" onclick="saveStudentPlan('${escapeHtml(s.id)}')">Salva piano</button><button class="outline" onclick="toggleStudentGroups('${escapeHtml(s.id)}')">Gruppi autorizzati</button><button class="outline" onclick="resetStudentCode('${escapeHtml(s.id)}','${escapeHtml(s.full_name||'Allievo')}')">Rigenera codice</button><button class="no" onclick="deleteStudent('${escapeHtml(s.id)}','${escapeHtml(s.full_name||'Allievo')}')">Elimina profilo</button></div><div id="student-groups-${escapeHtml(s.id)}" class="hidden card" style="margin-top:10px;padding:12px"><b>Gruppi che questo allievo può prenotare</b><div class="meta" style="margin:4px 0 10px">Se non selezioni alcun gruppo, l’allievo non potrà inviare prenotazioni.</div><div id="student-groups-options-${escapeHtml(s.id)}"></div><button class="primary" style="margin-top:10px" onclick="saveStudentGroups('${escapeHtml(s.id)}')">Salva gruppi autorizzati</button></div></div><span class="pill ${s.active?'green':'red'}">${s.active?'Attivo':'Disattivato'}</span></div>`}).join(''):(query?'<div class="empty">Nessun allievo trovato. Prova con un altro nome.</div>':'<div class="empty">Nessun allievo registrato.</div>');
 }
+async function loadStudentGroupAccess(){
+  const {data,error}=await bookingApi('student-access-list');
+  if(error)throw error;
+  studentGroupAccessRows=data.access||[];
+}
+function toggleStudentGroups(studentId){
+  const panel=document.getElementById('student-groups-'+studentId);
+  const options=document.getElementById('student-groups-options-'+studentId);
+  if(!panel||!options)return;
+  if(!panel.classList.contains('hidden')){panel.classList.add('hidden');return;}
+  const groups=[...new Set(lessons.map(l=>String(l.level||'').trim()).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'it'));
+  const selected=new Set(studentGroupAccessRows.filter(x=>x.student_id===studentId).map(x=>String(x.group_name).normalize('NFKC').trim().toLocaleLowerCase('it-IT')));
+  options.innerHTML=groups.length?groups.map((group,i)=>{const checked=selected.has(group.normalize('NFKC').trim().toLocaleLowerCase('it-IT'));return `<label style="display:flex;align-items:center;gap:8px;padding:7px 0"><input type="checkbox" class="student-group-check" value="${escapeHtml(group)}" ${checked?'checked':''}> ${escapeHtml(group)}</label>`}).join(''):'<div class="empty">Non ci sono gruppi attivi nel calendario. Crea prima almeno una lezione.</div>';
+  panel.classList.remove('hidden');
+}
+async function saveStudentGroups(studentId){
+  const panel=document.getElementById('student-groups-'+studentId);
+  const groups=[...panel.querySelectorAll('.student-group-check:checked')].map(el=>el.value);
+  const {data,error}=await bookingApi('student-access-save',{studentId,groups});
+  if(error)throw error;
+  if(!data?.success)throw new Error(data?.error||'Salvataggio non confermato.');
+  await loadStudentGroupAccess();
+  alert('Gruppi autorizzati aggiornati.');
+  panel.classList.add('hidden');
+}
+
 async function loadStudents(){
   const box=document.getElementById('studentsList');if(!box)return;box.innerHTML='<div class="empty">Caricamento allievi...</div>';
   try{
     const {data,error}=await supabaseClient.from('profiles').select('id,full_name,active,created_at,group_plan,monthly_group_limit').eq('role','student').order('full_name',{ascending:true});
     if(error)throw error;
     allStudents=data||[];
+    await loadStudentGroupAccess();
     renderStudentsList();
   }catch(err){box.innerHTML='<div class="empty">Non riesco a caricare l’elenco: '+escapeHtml(err.message||'errore')+'</div>';}
 }
@@ -1428,7 +1453,7 @@ function lessonColorClass(level){
   return 'lesson-card-custom';
 }
 function toggleMyBookings(){const panel=document.getElementById('myBookingsPanel'),button=document.getElementById('toggleMyBookingsButton');if(!panel||!button)return;const opening=panel.classList.contains('hidden');panel.classList.toggle('hidden',!opening);button.setAttribute('aria-expanded',String(opening));button.textContent=(opening?'− Nascondi':'＋ Le mie richieste');}
-async function requestBooking(id){try{await bookingApi('request',{lessonId:id});await refreshData();render();alert('Richiesta inviata alla Direzione.');}catch(err){alert(err.message||'Non è stato possibile inviare la richiesta.');}}
+async function requestBooking(id){const lesson=lessons.find(l=>Number(l.id)===Number(id));const allowed=new Set(allowedStudentGroups.map(g=>String(g).normalize('NFKC').trim().toLocaleLowerCase('it-IT')));if(lesson&&!allowed.has(String(lesson.level||'').normalize('NFKC').trim().toLocaleLowerCase('it-IT'))){alert('Questo gruppo non è per il tuo livello attuale di ballo.');return;}try{await bookingApi('request',{lessonId:id});await refreshData();render();alert('Richiesta inviata alla Direzione.');}catch(err){alert(err.message||'Non è stato possibile inviare la richiesta.');}}
 async function cancelBooking(id){if(!confirm('Vuoi annullare questa richiesta/prenotazione? Il posto tornerà disponibile.'))return;try{await bookingApi('booking-cancel',{bookingId:id});await refreshData();render();alert('Prenotazione annullata.');}catch(err){alert(err.message||'Non è stato possibile annullare la prenotazione.');}}
 async function updateBooking(id,status){try{await bookingApi('booking-status',{bookingId:id,status});await refreshData();render();}catch(err){alert(err.message||'Non è stato possibile aggiornare la prenotazione.');}}
 function approve(id){updateBooking(id,'confirmed');}function reject(id){updateBooking(id,'rejected');}
@@ -1441,7 +1466,7 @@ async function addLesson(){
 }
 async function changeCapacity(id){let l=lessons.find(x=>x.id===id),v=prompt('Nuova capienza per '+l.level+' (minimo '+count(l)+' confermati):',l.capacity);if(v===null)return;v=Number(v);if(!Number.isInteger(v)||v<count(l)||v<1){alert('Capienza non valida: non può essere inferiore ai confermati.');return;}try{await bookingApi('lesson-capacity',{lessonId:id,capacity:v});await refreshData();render();}catch(err){alert(err.message||'Errore aggiornamento capienza.');}}
 async function removeLesson(id){if(!confirm('Disattivare questo gruppo? Non comparirà più agli allievi.'))return;try{await bookingApi('lesson-delete',{lessonId:id});await refreshData();render();}catch(err){alert(err.message||'Errore durante la disattivazione.');}}
-async function logout(){if(role==='admin'||role==='teacher')await supabaseClient.auth.signOut();studentToken='';window.currentStudentId=null;lessons=[];bookings=[];logged=false;currentUser='';document.getElementById('appView').classList.add('hidden');document.getElementById('logoutTab').classList.add('hidden');document.getElementById('loginView').classList.remove('hidden');document.getElementById('teacherView').classList.add('hidden');document.getElementById('studentView').classList.add('hidden');document.getElementById('loginError').textContent='';}
+async function logout(){if(role==='admin'||role==='teacher')await supabaseClient.auth.signOut();studentToken='';allowedStudentGroups=[];window.currentStudentId=null;lessons=[];bookings=[];logged=false;currentUser='';document.getElementById('appView').classList.add('hidden');document.getElementById('logoutTab').classList.add('hidden');document.getElementById('loginView').classList.remove('hidden');document.getElementById('teacherView').classList.add('hidden');document.getElementById('studentView').classList.add('hidden');document.getElementById('loginError').textContent='';}
 document.addEventListener('DOMContentLoaded',()=>{
   const monthInput=document.getElementById('adminCalendarMonth');
   if(monthInput)monthInput.value=currentMonthValue();
