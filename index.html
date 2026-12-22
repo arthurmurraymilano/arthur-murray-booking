@@ -1262,7 +1262,29 @@ function showAdminSection(section){
   if(section==='contacts'){loadSchoolContacts(false);loadSchoolLocations(false);}
   window.scrollTo({top:0,behavior:'smooth'});
 }
-function showDays(){document.getElementById('studentDays').innerHTML=days.map(d=>`<button class="day ${d===selectedDay?'active':''}" onclick="selectedDay='${d}';render()">${d}</button>`).join('');}
+function getDateForWeekday(dayName){
+  const today=new Date();
+  const monday=new Date(today.getFullYear(),today.getMonth(),today.getDate());
+  const weekdayOffset=(monday.getDay()+6)%7;
+  monday.setDate(monday.getDate()-weekdayOffset);
+  const targetOffset=days.indexOf(dayName);
+  if(targetOffset<0)return null;
+  monday.setDate(monday.getDate()+targetOffset);
+  return monday;
+}
+function formatGroupDate(dayName,includeYear=false){
+  const date=getDateForWeekday(dayName);
+  if(!date)return '';
+  return date.toLocaleDateString('it-IT',includeYear
+    ?{day:'2-digit',month:'long',year:'numeric'}
+    :{day:'2-digit',month:'2-digit'});
+}
+function showDays(){
+  document.getElementById('studentDays').innerHTML=days.map(d=>{
+    const date=formatGroupDate(d);
+    return `<button class="day ${d===selectedDay?'active':''}" onclick="selectedDay='${d}';render()"><span>${d}</span><small style="display:block;font-size:.78em;font-weight:600;opacity:.82;margin-top:3px">${date}</small></button>`;
+  }).join('');
+}
 function count(l){return bookings.filter(b=>b.lessonId===l.id&&b.status==='confirmed').length;}
 function pending(l){return bookings.filter(b=>b.lessonId===l.id&&b.status==='pending').length;}
 function statusText(s){return s==='pending'?'In attesa':s==='confirmed'?'Confermata':s==='cancelled'?'Annullata':'Rifiutata';}
@@ -1273,8 +1295,8 @@ function render(){
     document.getElementById('studentView')?.classList.add('student-home-active');
     renderStudentCalendar();
     renderStudentBookingLists();
-    showDays();document.getElementById('weekLabel').textContent=selectedDay;let list=lessons.filter(l=>l.day===selectedDay);
-    document.getElementById('lessonCards').innerHTML=list.length?list.map(l=>{let n=count(l),full=n+pending(l)>=l.capacity,already=bookings.some(b=>b.lessonId===l.id&&['pending','confirmed'].includes(b.status));return `<article class="card ${lessonColorClass(l.level)}"><div class="eyebrow">${l.day.toUpperCase()}</div><h3>${escapeHtml(l.level)}</h3><div class="meta">${l.time} · ${l.duration||45} minuti</div><div class="bar"><i style="width:${Math.min(100,(n+pending(l))/l.capacity*100)}%"></i></div><div class="meta">${n} confermati · ${pending(l)} in attesa · ${l.capacity} posti</div><div class="cardfoot"><span class="pill ${full?'red':(n+pending(l))/l.capacity>.75?'gold':'green'}">${full?'Completa':'Disponibile'}</span><button class="primary" ${full||already?'disabled style="opacity:.45"':''} onclick="requestBooking(${l.id})">${already?'Richiesta già inviata':full?'Posti esauriti':'Richiedi posto'}</button></div></article>`}).join(''):'<div class="card empty">Nessun gruppo previsto per questo giorno.</div>';
+    showDays();document.getElementById('weekLabel').textContent=selectedDay+' '+formatGroupDate(selectedDay,true);let list=lessons.filter(l=>l.day===selectedDay);
+    document.getElementById('lessonCards').innerHTML=list.length?list.map(l=>{let n=count(l),full=n+pending(l)>=l.capacity,already=bookings.some(b=>b.lessonId===l.id&&['pending','confirmed'].includes(b.status));return `<article class="card ${lessonColorClass(l.level)}"><div class="eyebrow">${l.day.toUpperCase()} · ${formatGroupDate(l.day)}</div><h3>${escapeHtml(l.level)}</h3><div class="meta">${l.time} · ${l.duration||45} minuti</div><div class="bar"><i style="width:${Math.min(100,(n+pending(l))/l.capacity*100)}%"></i></div><div class="meta">${n} confermati · ${pending(l)} in attesa · ${l.capacity} posti</div><div class="cardfoot"><span class="pill ${full?'red':(n+pending(l))/l.capacity>.75?'gold':'green'}">${full?'Completa':'Disponibile'}</span><button class="primary" ${full||already?'disabled style="opacity:.45"':''} onclick="requestBooking(${l.id})">${already?'Richiesta già inviata':full?'Posti esauriti':'Richiedi posto'}</button></div></article>`}).join(''):'<div class="card empty">Nessun gruppo previsto per questo giorno.</div>';
     let mine=bookings.filter(b=>b.status!=='rejected');document.getElementById('myBookings').innerHTML=mine.length?mine.map(b=>{let l=lessons.find(x=>x.id===b.lessonId),canCancel=['pending','confirmed'].includes(b.status);return `<div class="rowitem"><div><b>${l?l.day+' · '+l.time:'Lezione rimossa'}</b><div class="meta">${l?escapeHtml(l.level):''}</div></div><div class="actions"><span class="pill ${b.status==='confirmed'?'green':b.status==='pending'?'gold':b.status==='cancelled'?'':'red'}">${statusText(b.status)}</span>${canCancel?`<button class="no" onclick="cancelBooking(${b.id})">Annulla</button>`:''}</div></div>`}).join(''):'<div class="empty">Non hai richieste attive o in attesa.</div>';
   }else{
     renderAdminCalendars();
