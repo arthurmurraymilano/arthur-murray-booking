@@ -89,6 +89,7 @@
 .student-menu .student-tile strong,.student-menu .student-tile small,.student-menu .student-tile span{color:#fff!important}
 .student-menu .student-tile:hover{filter:brightness(1.12);transform:translateY(-2px);box-shadow:0 8px 20px rgba(32,43,58,.18)}
 .student-section{margin:12px 0 22px}
+.gallery-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:14px}.gallery-card{overflow:hidden;border:1px solid var(--line,#dbe2ea);border-radius:14px;background:#fff}.gallery-media{width:100%;aspect-ratio:4/3;object-fit:cover;background:#eef1f4;display:block}.gallery-card-body{padding:11px 13px}.gallery-caption{margin:5px 0;color:#465466}.gallery-form{display:grid;gap:10px}.gallery-form input,.gallery-form textarea{width:100%;padding:11px;border:1px solid #dbe2ea;border-radius:10px;font:inherit}.gallery-admin-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
 @media(max-width:560px){.student-menu .student-dashboard{grid-template-columns:1fr 1fr;padding:9px;gap:8px}.student-menu .student-tile{min-height:76px;padding:10px}.student-menu .student-tile strong{font-size:13px}.student-menu .student-tile small{font-size:10px}}
 .tile-events{background:#f8eedc!important;color:#202b3a!important}
 @media(max-width:560px){.student-dashboard{grid-template-columns:1fr 1fr;gap:9px}.student-tile{min-height:125px;padding:14px}.student-tile strong{font-size:14px}.student-tile small{font-size:11px}}
@@ -240,6 +241,7 @@
     <button id="teacherProfileTile" class="student-tile student-tile-confirmed hidden" onclick="showStudentSection('profile')"><span>👤</span><strong>Il mio profilo</strong><small>Aggiorna foto e biografia</small></button>
     <a class="student-tile student-tile-gift" href="https://arthurmurraymilano.it/buoni-regalo" target="_blank" rel="noopener noreferrer"><span>🎁</span><strong>GIFT CARD</strong><small>Regala la magia del ballo</small></a>
     <button class="student-tile student-tile-contacts" onclick="showStudentSection('contacts')"><span>☎️</span><strong>Contatti</strong><small>Telefono, email, WhatsApp, PEC e sedi</small></button>
+    <button class="student-tile student-tile-events" onclick="showStudentSection('gallery')"><span>📸</span><strong>Galleria</strong><small>Condividi foto e video della scuola</small></button>
   </div>
 </details>
 <div id="studentSection-calendar" class="student-section hidden">
@@ -255,6 +257,7 @@
 <div id="studentSection-events" class="student-section hidden"><div class="sectionhead"><h2>Prossimi eventi</h2><button class="back-dashboard" onclick="showStudentSection('home')">← Area personale</button></div><div id="studentEventsList"></div></div>
 <div id="studentSection-playlists" class="student-section hidden"><div class="sectionhead"><h2>Playlist</h2><button class="back-dashboard" onclick="showStudentSection('home')">← Area personale</button></div><div id="studentPlaylistsList" class="grid"><div class="empty">Caricamento playlist...</div></div></div>
 <div id="studentSection-team" class="student-section hidden"><div class="sectionhead"><h2>Il Team</h2><button class="back-dashboard" onclick="showStudentSection('home')">← Area personale</button></div><div class="grid" id="publicTeacherList"></div></div>
+<div id="studentSection-gallery" class="student-section hidden"><div class="sectionhead"><h2>Galleria</h2><button class="back-dashboard" onclick="showStudentSection('home')">← Area personale</button></div><div class="card gallery-form"><h3>Condividi un ricordo</h3><p class="meta">Carica una foto o un video (massimo 50 MB). La Direzione lo approverà prima che sia visibile a tutti.</p><input id="galleryFile" type="file" accept="image/jpeg,image/png,image/webp,video/mp4,video/quicktime,video/webm"><textarea id="galleryCaption" rows="2" maxlength="500" placeholder="Aggiungi una descrizione (facoltativa)"></textarea><button class="primary" type="button" onclick="uploadGalleryItem()">Invia alla Direzione</button><p id="galleryUploadMessage" class="note"></p></div><div class="sectionhead"><h3>Ricordi condivisi</h3><button class="outline" onclick="loadGallery(false)">Aggiorna</button></div><div id="studentGalleryGrid" class="gallery-grid"><div class="empty">Caricamento galleria...</div></div></div>
 <div id="studentSection-contacts" class="student-section hidden"><div class="sectionhead"><h2>Contatti</h2><button class="back-dashboard" onclick="showStudentSection('home')">← Area personale</button></div><div class="card" id="studentContactsList"><div class="empty">Caricamento contatti...</div></div><div class="card" id="studentLocationsList" style="margin-top:12px"><div class="empty">Caricamento sedi...</div></div></div>
 <div id="studentBookingArea">
 <div class="sectionhead"><h2>Calendario settimanale</h2><span class="pill">Settimana tipo</span></div><div class="week" id="studentDays"></div><div class="sectionhead"><h2>Lezioni disponibili</h2><span class="meta" id="weekLabel"></span></div><div class="grid" id="lessonCards"></div><div class="sectionhead" style="margin-top:22px"><button class="outline" type="button" id="toggleMyBookingsButton" onclick="toggleMyBookings()" aria-expanded="false">＋ Le mie prenotazioni</button></div><div id="myBookingsPanel" class="hidden"><div class="card" id="myBookings"></div></div>
@@ -275,6 +278,7 @@
     <button class="admin-tile tile-events" onclick="showAdminSection('events')"><span class="tile-icon">🎉</span><strong>Prossimi eventi</strong><small>Locandine, mese e archivio eventi</small></button>
     <button class="admin-tile tile-students" onclick="showAdminSection('team')"><span class="tile-icon">🤝</span><strong>Il Team</strong><small>Crea e gestisci gli insegnanti</small></button>
     <button class="admin-tile tile-calendar" onclick="showAdminSection('contacts')"><span class="tile-icon">☎️</span><strong>Contatti</strong><small>Telefono, email, WhatsApp e PEC visibili agli allievi</small></button>
+    <button class="admin-tile tile-events" onclick="showAdminSection('gallery')"><span class="tile-icon">📸</span><strong>Galleria</strong><small>Approva e gestisci foto e video</small></button>
   </div>
   <div class="sectionhead"><h2>Richieste da approvare</h2><span class="pill gold">Approvazione manuale</span></div>
   <div class="card" id="pendingList"></div>
@@ -330,6 +334,7 @@
  <div class="sectionhead"><h2>Richieste di registrazione</h2><button class="outline" onclick="loadTeacherRegistrationRequests()">Aggiorna</button></div><div class="card" id="teacherRegistrationRequests"><div class="empty">Caricamento richieste...</div></div>
  <div class="sectionhead"><h2>Insegnanti registrati</h2><button class="outline" onclick="loadTeachers()">Aggiorna</button></div><div class="grid" id="adminTeacherList"></div>
 </div>
+<div id="adminSection-gallery" class="admin-panel hidden"><div class="admin-panel-head"><h2>Galleria – approvazione contenuti</h2><button class="back-dashboard" onclick="showAdminSection('home')">← Dashboard</button></div><div class="sectionhead"><p class="meta">I contenuti approvati saranno visibili a tutti gli allievi.</p><button class="outline" onclick="loadGallery(true)">Aggiorna</button></div><div id="adminGalleryGrid" class="gallery-grid"><div class="empty">Caricamento contenuti...</div></div></div>
 <div id="adminSection-contacts" class="admin-panel hidden">
   <div class="admin-panel-head"><h2>Contatti della scuola</h2><button class="back-dashboard" onclick="showAdminSection('home')">← Dashboard</button></div>
   <div class="card section-accent-calendar">
@@ -986,10 +991,11 @@ function showStudentSection(section){
   document.querySelector('.student-dashboard')?.classList.toggle('hidden',!home);
   document.getElementById('studentBookingArea')?.classList.toggle('hidden',!home||role==='teacher');
   document.getElementById('teacherView')?.classList.toggle('hidden',!(role==='teacher'&&section==='profile'));
-  ['calendar','confirmed','rejected','events','team','contacts','playlists'].forEach(name=>{
+  ['calendar','confirmed','rejected','events','team','contacts','playlists','gallery'].forEach(name=>{
     document.getElementById('studentSection-'+name)?.classList.toggle('hidden',section!==name);
   });
   if(section==='calendar')renderStudentCalendar();
+  if(section==='gallery')loadGallery(false);
   if(section==='confirmed'||section==='rejected')renderStudentBookingLists();
   if(section==='events')renderStudentEvents();
   if(section==='team')loadTeachers(true);
@@ -997,6 +1003,37 @@ function showStudentSection(section){
   if(section==='contacts'){loadSchoolContacts(true);loadSchoolLocations(true);}
   window.scrollTo({top:0,behavior:'smooth'});
 }
+async function loadGallery(admin=false){
+  const target=document.getElementById(admin?'adminGalleryGrid':'studentGalleryGrid');if(!target)return;
+  target.innerHTML='<div class="empty">Caricamento...</div>';
+  try{const data=await bookingApi('gallery-list');const items=data.items||[];
+    if(!items.length){target.innerHTML='<div class="empty">'+(admin?'Non ci sono contenuti da mostrare.':'La galleria non contiene ancora foto o video approvati.')+'</div>';return;}
+    target.innerHTML=items.map(item=>{const media=item.media_type==='video'?`<video class="gallery-media" controls preload="metadata" src="${escapeHtml(item.url)}"></video>`:`<img class="gallery-media" loading="lazy" src="${escapeHtml(item.url)}" alt="Foto condivisa" onclick="window.open(this.src,'_blank','noopener')">`;
+      const date=new Intl.DateTimeFormat('it-IT',{dateStyle:'medium',timeStyle:'short'}).format(new Date(item.created_at));
+      const actions=admin&&item.status==='pending'?`<div class="gallery-admin-actions"><button class="primary" onclick="reviewGalleryItem('${item.id}','approved')">Approva</button><button class="outline" onclick="reviewGalleryItem('${item.id}','rejected')">Rifiuta</button></div>`:'';
+      const remove=(admin||item.isOwner)?`<div class="gallery-admin-actions"><button class="outline" onclick="deleteGalleryItem('${item.id}',${admin})">Elimina</button></div>`:'';
+      return `<article class="gallery-card">${media}<div class="gallery-card-body"><b>${escapeHtml(item.caption||item.original_name||'Ricordo della scuola')}</b><div class="meta">Caricato da: <strong>${escapeHtml(item.uploader_name)}</strong></div><div class="meta">${date}${admin?' · '+escapeHtml(item.status):''}</div>${actions}${remove}</div></article>`;
+    }).join('');
+  }catch(e){target.innerHTML='<div class="empty">Errore nel caricamento: '+escapeHtml(e.message||'riprova')+'</div>';}
+}
+async function uploadGalleryItem(){
+  const input=document.getElementById('galleryFile'),message=document.getElementById('galleryUploadMessage'),file=input?.files?.[0];
+  if(!file){message.textContent='Seleziona prima una foto o un video.';return;}
+  if(file.size>50*1024*1024){message.textContent='Il file supera il limite di 50 MB.';return;}
+  const allowed=['image/jpeg','image/png','image/webp','video/mp4','video/quicktime','video/webm'];if(!allowed.includes(file.type)){message.textContent='Formato non supportato.';return;}
+  message.textContent='Preparazione del caricamento...';
+  try{
+    const init=await bookingApi('gallery-upload-init',{mimeType:file.type,originalName:file.name,caption:document.getElementById('galleryCaption').value,fileSize:file.size});
+    const {data:uploaded,error:uploadError}=await supabaseClient.storage.from('school-gallery').uploadToSignedUrl(init.path,init.token,file,{contentType:file.type,upsert:false});
+    if(uploadError)throw uploadError;
+    message.textContent='Invio alla Direzione...';
+    const result=await bookingApi('gallery-upload-complete',{path:init.path,originalName:file.name,mimeType:file.type,caption:document.getElementById('galleryCaption').value,fileSize:file.size});
+    message.textContent=result.message||'Contenuto inviato alla Direzione per l’approvazione.';input.value='';document.getElementById('galleryCaption').value='';
+  }catch(e){message.textContent='Errore: '+(e.message||'caricamento non riuscito');}
+}
+async function reviewGalleryItem(id,status){if(!confirm(status==='approved'?'Pubblicare questo contenuto nella galleria?':'Rifiutare questo contenuto?'))return;try{await bookingApi('gallery-review',{id,status});await loadGallery(true);}catch(e){alert('Errore: '+e.message);}}
+async function deleteGalleryItem(id,admin){if(!confirm('Eliminare definitivamente questo contenuto?'))return;try{await bookingApi('gallery-delete',{id});await loadGallery(admin);}catch(e){alert('Errore: '+e.message);}}
+
 function renderStudentBookingLists(){
   const confirmed=bookings.filter(b=>b.status==='confirmed');
   const rejected=bookings.filter(b=>b.status==='rejected');
@@ -1291,11 +1328,12 @@ function showAdminSection(section){
   const home=document.getElementById('adminHome');
   document.querySelector('.admin-summary')?.classList.toggle('hidden',section!=='home');
   if(home)home.classList.toggle('hidden',section!=='home');
-  ['students','requests','groups','calendar','events','team','contacts','playlists','closures'].forEach(name=>{
+  ['students','requests','groups','calendar','events','team','contacts','playlists','closures','gallery'].forEach(name=>{
     const panel=document.getElementById('adminSection-'+name);
     if(panel)panel.classList.toggle('hidden',section!==name);
   });
   if(section==='students')loadStudents();
+  if(section==='gallery')loadGallery(true);
   if(section==='requests')loadRegistrationRequests();
   if(section==='calendar')renderAdminCalendars();
   if(section==='events')renderAdminEvents();
