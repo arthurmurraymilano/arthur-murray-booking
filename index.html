@@ -228,6 +228,7 @@
     <button class="student-tile student-tile-calendar" onclick="showStudentSection('calendar')"><span>🗓️</span><strong>Calendario</strong><small>Consulta il calendario mensile</small></button>
     <button class="student-tile student-tile-events" onclick="showStudentSection('events')"><span>🎉</span><strong>Prossimi eventi</strong><small>Stage, feste e appuntamenti speciali</small></button>
     <button class="student-tile student-tile-calendar" onclick="showStudentSection('team')"><span>🤝</span><strong>Il Team</strong><small>Conosci i nostri insegnanti</small></button>
+    <button class="student-tile student-tile-events" onclick="showStudentSection('playlists')"><span>🎵</span><strong>Playlist</strong><small>Musica per ogni ballo su Spotify</small></button>
     <button id="studentConfirmedTile" class="student-tile student-tile-confirmed" onclick="showStudentSection('confirmed')"><span>✓</span><strong>Appuntamenti confermati</strong><small>Lezioni approvate dalla Direzione</small></button>
     <button id="teacherProfileTile" class="student-tile student-tile-confirmed hidden" onclick="showStudentSection('profile')"><span>👤</span><strong>Il mio profilo</strong><small>Aggiorna foto e biografia</small></button>
     <a class="student-tile student-tile-gift" href="https://arthurmurraymilano.it/buoni-regalo" target="_blank" rel="noopener noreferrer"><span>🎁</span><strong>GIFT CARD</strong><small>Regala la magia del ballo</small></a>
@@ -245,6 +246,7 @@
 <div id="studentSection-confirmed" class="student-section hidden"><div class="sectionhead"><h2>Appuntamenti confermati</h2><button class="back-dashboard" onclick="showStudentSection('home')">← Area personale</button></div><div class="card" id="studentConfirmedList"></div></div>
 <div id="studentSection-rejected" class="student-section hidden"><div class="sectionhead"><h2>Appuntamenti rifiutati</h2><button class="back-dashboard" onclick="showStudentSection('home')">← Area personale</button></div><div class="card" id="studentRejectedList"></div></div>
 <div id="studentSection-events" class="student-section hidden"><div class="sectionhead"><h2>Prossimi eventi</h2><button class="back-dashboard" onclick="showStudentSection('home')">← Area personale</button></div><div id="studentEventsList"></div></div>
+<div id="studentSection-playlists" class="student-section hidden"><div class="sectionhead"><h2>Playlist</h2><button class="back-dashboard" onclick="showStudentSection('home')">← Area personale</button></div><div id="studentPlaylistsList" class="grid"><div class="empty">Caricamento playlist...</div></div></div>
 <div id="studentSection-team" class="student-section hidden"><div class="sectionhead"><h2>Il Team</h2><button class="back-dashboard" onclick="showStudentSection('home')">← Area personale</button></div><div class="grid" id="publicTeacherList"></div></div>
 <div id="studentSection-contacts" class="student-section hidden"><div class="sectionhead"><h2>Contatti</h2><button class="back-dashboard" onclick="showStudentSection('home')">← Area personale</button></div><div class="card" id="studentContactsList"><div class="empty">Caricamento contatti...</div></div><div class="card" id="studentLocationsList" style="margin-top:12px"><div class="empty">Caricamento sedi...</div></div></div>
 <div id="studentBookingArea">
@@ -260,6 +262,8 @@
     <button class="admin-tile tile-students" onclick="showAdminSection('students')"><span class="tile-icon">👥</span><strong>Allievi</strong><small>Elenco, nuovi profili, piani e codici</small></button>
     <button class="admin-tile tile-requests" onclick="showAdminSection('requests')"><span class="tile-icon">✉️</span><strong>Iscrizioni</strong><small>Richieste di registrazione da gestire</small></button>
     <button class="admin-tile tile-groups" onclick="showAdminSection('groups')"><span class="tile-icon">💃</span><strong>Gruppi e lezioni</strong><small>Orari, capienza e disponibilità</small></button>
+    <button class="admin-tile tile-events" onclick="showAdminSection('playlists')"><span class="tile-icon">🎵</span><strong>Playlist Spotify</strong><small>Crea e gestisci le playlist dei balli</small></button>
+    <button class="admin-tile tile-requests" onclick="showAdminSection('closures')"><span class="tile-icon">📅</span><strong>Giorni di chiusura</strong><small>Sospendi i gruppi nelle date scelte</small></button>
     <button class="admin-tile tile-calendar" onclick="showAdminSection('calendar')"><span class="tile-icon">🗓️</span><strong>Calendari mensili</strong><small>Caricamento, anteprima e archivio</small></button>
     <button class="admin-tile tile-events" onclick="showAdminSection('events')"><span class="tile-icon">🎉</span><strong>Prossimi eventi</strong><small>Locandine, mese e archivio eventi</small></button>
     <button class="admin-tile tile-students" onclick="showAdminSection('team')"><span class="tile-icon">🤝</span><strong>Il Team</strong><small>Crea e gestisci gli insegnanti</small></button>
@@ -288,6 +292,20 @@
   <div class="admin-panel-head"><h2>Gestione gruppi e lezioni</h2><div class="actions"><button class="outline" onclick="toggleAdd()">+ Aggiungi gruppo</button><button class="back-dashboard" onclick="showAdminSection('home')">← Dashboard</button></div></div>
   <div id="addForm" class="card hidden section-accent-groups"><div class="formrow"><select id="newDay"><option>Lunedì</option><option>Martedì</option><option>Mercoledì</option><option>Giovedì</option><option>Venerdì</option><option>Sabato</option><option>Domenica</option></select><input id="newTime" placeholder="Orario (es. 20:00)" style="max-width:130px"><input id="newLevel" type="text" placeholder="Nome del gruppo (es. Silver, Stretching)" aria-label="Nome del gruppo" maxlength="60" style="max-width:230px"><input id="newCapacity" type="number" min="1" max="40" value="15" style="max-width:90px" aria-label="Capienza"><input id="newDuration" type="number" min="15" max="180" value="45" style="max-width:100px" aria-label="Durata in minuti" placeholder="Minuti"></div><button class="primary" onclick="addLesson()">Salva gruppo</button><p class="note">Il gruppo sarà salvato nel calendario e comparirà nell’area Allievi. Durata predefinita: 45 minuti.</p></div>
   <div class="grid" id="adminLessons"></div>
+</div>
+<div id="adminSection-playlists" class="admin-panel hidden">
+  <div class="admin-panel-head"><h2>Playlist Spotify</h2><button class="back-dashboard" onclick="showAdminSection('home')">← Dashboard</button></div>
+  <div class="card section-accent-calendar"><p class="meta">Crea una playlist per ogni ballo. Incolla il link di condivisione Spotify.</p>
+    <input id="playlistEditId" type="hidden"><div class="formrow"><input id="playlistDance" maxlength="80" placeholder="Nome del ballo (es. Salsa, Tango, Waltz)"><input id="playlistUrl" type="url" maxlength="500" placeholder="Link playlist Spotify"></div>
+    <div class="actions"><button class="primary" onclick="saveDancePlaylist()">Salva playlist</button><button class="outline" onclick="resetDancePlaylistForm()">Annulla</button></div><p class="note" id="playlistAdminMessage"></p>
+  </div><div class="sectionhead"><h3>Playlist pubblicate</h3><button class="outline" onclick="loadDancePlaylists(true)">Aggiorna</button></div><div id="adminPlaylistsList" class="grid"></div>
+</div>
+<div id="adminSection-closures" class="admin-panel hidden">
+  <div class="admin-panel-head"><h2>Giornate di chiusura</h2><button class="back-dashboard" onclick="showAdminSection('home')">← Dashboard</button></div>
+  <div class="card section-accent-calendar"><p class="meta">Indica una data in cui la scuola è chiusa. I gruppi ricorrenti di quel giorno non saranno mostrati agli allievi.</p>
+    <div class="formrow"><input id="closureDate" type="date"><input id="closureReason" maxlength="160" placeholder="Motivo (facoltativo)"></div>
+    <div class="actions"><button class="primary" onclick="addSchoolClosure()">Dichiara giorno chiuso</button></div><p class="note" id="closureAdminMessage"></p>
+  </div><div class="sectionhead"><h3>Chiusure programmate</h3><button class="outline" onclick="loadSchoolClosures(true)">Aggiorna</button></div><div id="adminClosuresList"></div>
 </div>
 <div id="adminSection-events" class="admin-panel hidden">
   <div class="admin-panel-head"><h2>Gestione eventi</h2><button class="back-dashboard" onclick="showAdminSection('home')">← Dashboard</button></div>
@@ -948,13 +966,14 @@ function showStudentSection(section){
   document.querySelector('.student-dashboard')?.classList.toggle('hidden',!home);
   document.getElementById('studentBookingArea')?.classList.toggle('hidden',!home||role==='teacher');
   document.getElementById('teacherView')?.classList.toggle('hidden',!(role==='teacher'&&section==='profile'));
-  ['calendar','confirmed','rejected','events','team','contacts'].forEach(name=>{
+  ['calendar','confirmed','rejected','events','team','contacts','playlists'].forEach(name=>{
     document.getElementById('studentSection-'+name)?.classList.toggle('hidden',section!==name);
   });
   if(section==='calendar')renderStudentCalendar();
   if(section==='confirmed'||section==='rejected')renderStudentBookingLists();
   if(section==='events')renderStudentEvents();
   if(section==='team')loadTeachers(true);
+  if(section==='playlists')loadDancePlaylists(false);
   if(section==='contacts'){loadSchoolContacts(true);loadSchoolLocations(true);}
   window.scrollTo({top:0,behavior:'smooth'});
 }
@@ -1252,7 +1271,7 @@ function showAdminSection(section){
   const home=document.getElementById('adminHome');
   document.querySelector('.admin-summary')?.classList.toggle('hidden',section!=='home');
   if(home)home.classList.toggle('hidden',section!=='home');
-  ['students','requests','groups','calendar','events','team','contacts'].forEach(name=>{
+  ['students','requests','groups','calendar','events','team','contacts','playlists','closures'].forEach(name=>{
     const panel=document.getElementById('adminSection-'+name);
     if(panel)panel.classList.toggle('hidden',section!==name);
   });
@@ -1262,7 +1281,65 @@ function showAdminSection(section){
   if(section==='events')renderAdminEvents();
   if(section==='team'){loadTeachers();loadTeacherRegistrationRequests();}
   if(section==='contacts'){loadSchoolContacts(false);loadSchoolLocations(false);}
+  if(section==='playlists')loadDancePlaylists(true);
+  if(section==='closures')loadSchoolClosures(true);
   window.scrollTo({top:0,behavior:'smooth'});
+}
+
+let dancePlaylistsCache=[];
+let schoolClosuresCache=[];
+function isValidSpotifyUrl(value){
+  try{const u=new URL(value);return (u.hostname==='open.spotify.com'||u.hostname==='spotify.link')&&(/^https?:$/.test(u.protocol));}catch(_){return false;}
+}
+function spotifyOpenUrl(value){return isValidSpotifyUrl(value)?value:'';}
+async function loadDancePlaylists(admin=false){
+  const target=document.getElementById(admin?'adminPlaylistsList':'studentPlaylistsList');if(!target)return;
+  target.innerHTML='<div class="empty">Caricamento playlist...</div>';
+  const {data,error}=await supabaseClient.from('dance_playlists').select('id,dance_name,spotify_url,created_at').order('dance_name');
+  if(error){target.innerHTML='<div class="card empty">Impossibile caricare le playlist: '+escapeHtml(error.message)+'</div>';return;}
+  dancePlaylistsCache=data||[];
+  if(!dancePlaylistsCache.length){target.innerHTML='<div class="card empty">La Direzione non ha ancora pubblicato playlist.</div>';return;}
+  target.innerHTML=dancePlaylistsCache.map(p=>admin
+    ?`<article class="card"><h3>${escapeHtml(p.dance_name)}</h3><div class="meta" style="word-break:break-all">${escapeHtml(p.spotify_url)}</div><div class="actions" style="margin-top:10px"><button class="outline" onclick="editDancePlaylist('${p.id}')">Modifica</button><button class="no" onclick="deleteDancePlaylist('${p.id}')">Elimina</button></div></article>`
+    :`<a class="card" href="${escapeHtml(spotifyOpenUrl(p.spotify_url))}" target="_blank" rel="noopener noreferrer" style="display:block;text-decoration:none;color:inherit"><div style="font-size:26px">🎵</div><h3>${escapeHtml(p.dance_name)}</h3><span class="pill green">Apri su Spotify ↗</span></a>`
+  ).join('');
+}
+function resetDancePlaylistForm(){document.getElementById('playlistEditId').value='';document.getElementById('playlistDance').value='';document.getElementById('playlistUrl').value='';}
+function editDancePlaylist(id){
+  const p=dancePlaylistsCache.find(x=>x.id===id);if(!p)return;
+  document.getElementById('playlistEditId').value=p.id;document.getElementById('playlistDance').value=p.dance_name;document.getElementById('playlistUrl').value=p.spotify_url;
+  document.getElementById('playlistAdminMessage').textContent='Modifica la playlist e salva.';window.scrollTo({top:0,behavior:'smooth'});
+}
+async function saveDancePlaylist(){
+  const id=document.getElementById('playlistEditId').value,dance_name=document.getElementById('playlistDance').value.trim(),spotify_url=document.getElementById('playlistUrl').value.trim(),msg=document.getElementById('playlistAdminMessage');
+  if(!dance_name){msg.textContent='Inserisci il nome del ballo.';return;}
+  if(!isValidSpotifyUrl(spotify_url)){msg.textContent='Inserisci un link Spotify valido (open.spotify.com o spotify.link).';return;}
+  msg.textContent='Salvataggio...';
+  const query=id?supabaseClient.from('dance_playlists').update({dance_name,spotify_url}).eq('id',id):supabaseClient.from('dance_playlists').insert({dance_name,spotify_url});
+  const {error}=await query;if(error){msg.textContent='Errore: '+error.message;return;}
+  msg.textContent='Playlist salvata.';resetDancePlaylistForm();await loadDancePlaylists(true);
+}
+async function deleteDancePlaylist(id){if(!confirm('Eliminare questa playlist?'))return;const {error}=await supabaseClient.from('dance_playlists').delete().eq('id',id);if(error){alert('Errore: '+error.message);return;}await loadDancePlaylists(true);}
+async function loadSchoolClosures(admin=false){
+  const target=admin?document.getElementById('adminClosuresList'):null;
+  const {data,error}=await supabaseClient.from('school_closures').select('id,closed_date,reason').order('closed_date');
+  if(error){if(target)target.innerHTML='<div class="empty">Errore caricamento chiusure: '+escapeHtml(error.message)+'</div>';return;}
+  schoolClosuresCache=data||[];
+  if(target)target.innerHTML=schoolClosuresCache.length?schoolClosuresCache.map(c=>`<div class="rowitem"><div><b>${new Date(c.closed_date+'T12:00:00').toLocaleDateString('it-IT',{weekday:'long',day:'2-digit',month:'long',year:'numeric'})}</b><div class="meta">${escapeHtml(c.reason||'Chiusura programmata')}</div></div><button class="no" onclick="deleteSchoolClosure('${c.id}')">Rimuovi</button></div>`).join(''):'<div class="empty">Nessuna chiusura programmata.</div>';
+}
+async function addSchoolClosure(){
+  const closed_date=document.getElementById('closureDate').value,reason=document.getElementById('closureReason').value.trim(),msg=document.getElementById('closureAdminMessage');
+  if(!closed_date){msg.textContent='Seleziona una data.';return;}msg.textContent='Salvataggio...';
+  const {error}=await supabaseClient.from('school_closures').insert({closed_date,reason:reason||null});
+  if(error){msg.textContent='Errore: '+error.message;return;}
+  msg.textContent='Giornata di chiusura salvata.';document.getElementById('closureDate').value='';document.getElementById('closureReason').value='';
+  await loadSchoolClosures(true);render();
+}
+async function deleteSchoolClosure(id){if(!confirm('Rimuovere questa chiusura? I gruppi torneranno visibili in quella data.'))return;const {error}=await supabaseClient.from('school_closures').delete().eq('id',id);if(error){alert('Errore: '+error.message);return;}await loadSchoolClosures(true);render();}
+function isSchoolClosedForSelectedDate(){
+  const d=getDateForWeekday(selectedDay);if(!d)return false;
+  const key=[d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-');
+  return schoolClosuresCache.some(c=>c.closed_date===key);
 }
 function getDateForWeekday(dayName){
   const today=new Date();
@@ -1318,13 +1395,14 @@ function count(l){return bookings.filter(b=>b.lessonId===l.id&&b.status==='confi
 function pending(l){return bookings.filter(b=>b.lessonId===l.id&&b.status==='pending').length;}
 function statusText(s){return s==='pending'?'In attesa':s==='confirmed'?'Confermata':s==='cancelled'?'Annullata':'Rifiutata';}
 function render(){
+  if(!window.__schoolClosuresLoaded){window.__schoolClosuresLoaded=true;loadSchoolClosures(false);}
   document.getElementById('loginView').classList.add('hidden');document.getElementById('appView').classList.remove('hidden');document.getElementById('studentView').classList.toggle('hidden',!['student','teacher'].includes(role));document.getElementById('adminView').classList.toggle('hidden',role!=='admin');document.getElementById('teacherView').classList.add('hidden');document.getElementById('pageTitle').textContent=role==='student'||role==='teacher'?'':'Pannello direzione';document.getElementById('pageSub').textContent=role==='student'||role==='teacher'?'':'Gestisci allievi, gruppi, richieste e calendario della scuola.';
   if(role==='teacher'){setupTeacherDashboard();showStudentSection('home');return;}
   if(role==='student'){
     document.getElementById('studentView')?.classList.add('student-home-active');
     renderStudentCalendar();
     renderStudentBookingLists();
-    showDays();document.getElementById('weekLabel').textContent=selectedDay+' '+formatGroupDate(selectedDay,true);let list=lessons.filter(l=>l.day===selectedDay);
+    showDays();document.getElementById('weekLabel').textContent=selectedDay+' '+formatGroupDate(selectedDay,true);let list=lessons.filter(l=>l.day===selectedDay&&!isSchoolClosedForSelectedDate());
     document.getElementById('lessonCards').innerHTML=list.length?list.map(l=>{let n=count(l),full=n+pending(l)>=l.capacity,already=bookings.some(b=>b.lessonId===l.id&&['pending','confirmed'].includes(b.status));return `<article class="card ${lessonColorClass(l.level)}"><div class="eyebrow">${l.day.toUpperCase()} · ${formatGroupDate(l.day)}</div><h3>${escapeHtml(l.level)}</h3><div class="meta">${l.time} · ${l.duration||45} minuti</div><div class="bar"><i style="width:${Math.min(100,(n+pending(l))/l.capacity*100)}%"></i></div><div class="meta">${n} confermati · ${pending(l)} in attesa · ${l.capacity} posti</div><div class="cardfoot"><span class="pill ${full?'red':(n+pending(l))/l.capacity>.75?'gold':'green'}">${full?'Completa':'Disponibile'}</span><button class="primary" ${full||already?'disabled style="opacity:.45"':''} onclick="requestBooking(${l.id})">${already?'Richiesta già inviata':full?'Posti esauriti':'Richiedi posto'}</button></div></article>`}).join(''):'<div class="card empty">Nessun gruppo previsto per questo giorno.</div>';
     let mine=bookings.filter(b=>b.status!=='rejected');document.getElementById('myBookings').innerHTML=mine.length?mine.map(b=>{let l=lessons.find(x=>x.id===b.lessonId),canCancel=['pending','confirmed'].includes(b.status);return `<div class="rowitem"><div><b>${l?l.day+' · '+l.time:'Lezione rimossa'}</b><div class="meta">${l?escapeHtml(l.level):''}</div></div><div class="actions"><span class="pill ${b.status==='confirmed'?'green':b.status==='pending'?'gold':b.status==='cancelled'?'':'red'}">${statusText(b.status)}</span>${canCancel?`<button class="no" onclick="cancelBooking(${b.id})">Annulla</button>`:''}</div></div>`}).join(''):'<div class="empty">Non hai richieste attive o in attesa.</div>';
   }else{
