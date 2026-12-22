@@ -448,6 +448,7 @@ async function refreshData(){
   const data=await bookingApi('bootstrap');
   lessons=(data.lessons||[]).map(l=>({...l,day:l.day||days[(l.dayOfWeek||0)-1]||'',time:l.time||''}));
   bookings=(data.bookings||[]).map(b=>({...b,lessonId:b.lessonId??b.lesson_id,name:b.name||(role==='student'?currentUser:'Allievo')}));
+  currentAllowedGroups=Array.isArray(data.allowedGroups)?data.allowedGroups:[];
 }
 async function requestTeacherPasswordReset(){
  const email=document.getElementById('adminEmail').value.trim().toLowerCase();
@@ -497,7 +498,7 @@ async function login(){
     }
     if(role==='student'){await refreshData();await loadCalendars();await loadSchoolEvents();}else if(role==='teacher'){await loadCalendars();await loadSchoolEvents();}
     document.getElementById('loginView').classList.add('hidden');document.getElementById('appView').classList.remove('hidden');document.getElementById('logoutTab').classList.remove('hidden');
-    if(role==='admin'){await loadStudents();await loadRegistrationRequests();}if(role==='teacher'){document.getElementById('teacherOwnBio').value=window.currentTeacher.bio||'';}render();
+    if(role==='admin'){await refreshData();await loadStudents();await loadRegistrationRequests();}if(role==='teacher'){document.getElementById('teacherOwnBio').value=window.currentTeacher.bio||'';}render();
   }catch(err){errorBox.textContent=err.message||'Errore durante l’accesso.';}
 }
 
@@ -704,13 +705,17 @@ async function loadRegistrationRequests(){
 }
 
 let allStudents=[];
+let studentAccessById={};
+let currentAllowedGroups=[];
+function normalizeGroupName(value){return String(value||'').normalize('NFKC').trim().toLocaleLowerCase('it-IT').replace(/\s+/g,' ');}
 function renderStudentsList(){
   const box=document.getElementById('studentsList');if(!box)return;
   const query=(document.getElementById('studentSearch')?.value||'').trim().toLocaleLowerCase('it');
   const filtered=allStudents.filter(s=>(s.full_name||'').toLocaleLowerCase('it').includes(query));
   const count=document.getElementById('studentCount');
   if(count)count.textContent=query?`${filtered.length} di ${allStudents.length} allievi`:`${allStudents.length} allievi`;
-  box.innerHTML=filtered.length?filtered.map(s=>{const plan=s.group_plan==='limited'?'limited':'unlimited';return `<div class="rowitem"><div style="flex:1;min-width:180px"><b>${escapeHtml(s.full_name||'Nome non disponibile')}</b><div class="meta">${s.active?'Profilo attivo':'Profilo disattivato'} · Piano: ${plan==='limited'?'3 gruppi al mese':'Illimitati'}</div><div class="formrow" style="margin:7px 0 0"><select id="plan-${escapeHtml(s.id)}"><option value="unlimited" ${plan==='unlimited'?'selected':''}>Illimitati</option><option value="limited" ${plan==='limited'?'selected':''}>3 gruppi al mese</option></select><button class="outline" onclick="saveStudentPlan('${escapeHtml(s.id)}')">Salva piano</button><button class="outline" onclick="resetStudentCode('${escapeHtml(s.id)}','${escapeHtml(s.full_name||'Allievo')}')">Rigenera codice</button><button class="no" onclick="deleteStudent('${escapeHtml(s.id)}','${escapeHtml(s.full_name||'Allievo')}')">Elimina profilo</button></div></div><span class="pill ${s.active?'green':'red'}">${s.active?'Attivo':'Disattivato'}</span></div>`}).join(''):(query?'<div class="empty">Nessun allievo trovato. Prova con un altro nome.</div>':'<div class="empty">Nessun allievo registrato.</div>');
+  const groupOptions=[...new Set(lessons.map(l=>String(l.level||'').trim()).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'it'));
+  box.innerHTML=filtered.length?filtered.map(s=>{const plan=s.group_plan==='limited'?'limited':'unlimited',selected=studentAccessById[s.id]||[];const checks=groupOptions.length?groupOptions.map((g,i)=>`<label style="display:inline-flex;align-items:center;gap:6px;margin:5px 12px 5px 0;font-size:13px"><input type="checkbox" class="student-group-choice" data-student="${escapeHtml(s.id)}" value="${escapeHtml(g)}" ${selected.some(x=>normalizeGroupName(x)===normalizeGroupName(g))?'checked':''}>${escapeHtml(g)}</label>`).join(''):'<span class="meta">Crea prima almeno un gruppo per assegnare i livelli.</span>';return `<div class="rowitem" style="align-items:flex-start"><div style="flex:1;min-width:180px"><b>${escapeHtml(s.full_name||'Nome non disponibile')}</b><div class="meta">${s.active?'Profilo attivo':'Profilo disattivato'} · Piano: ${plan==='limited'?'3 gruppi al mese':'Illimitati'}</div><div class="formrow" style="margin:7px 0 0"><select id="plan-${escapeHtml(s.id)}"><option value="unlimited" ${plan==='unlimited'?'selected':''}>Illimitati</option><option value="limited" ${plan==='limited'?'selected':''}>3 gruppi al mese</option></select><button class="outline" onclick="saveStudentPlan('${escapeHtml(s.id)}')">Salva piano</button><button class="outline" onclick="resetStudentCode('${escapeHtml(s.id)}','${escapeHtml(s.full_name||'Allievo')}')">Rigenera codice</button><button class="no" onclick="deleteStudent('${escapeHtml(s.id)}','${escapeHtml(s.full_name||'Allievo')}')">Elimina profilo</button></div><div style="margin-top:12px;padding:12px;border:1px solid var(--line);border-radius:12px;background:#fafbfd"><b style="font-size:13px">Gruppi autorizzati</b><div class="meta" style="margin:3px 0 7px">Seleziona tutti i livelli a cui questo allievo può accedere. Nessuna selezione = nessun gruppo prenotabile.</div><div>${checks}</div><button class="primary" style="margin-top:7px" onclick="saveStudentAccess('${escapeHtml(s.id)}')">Salva gruppi autorizzati</button></div></div><span class="pill ${s.active?'green':'red'}">${s.active?'Attivo':'Disattivato'}</span></div>`}).join(''):(query?'<div class="empty">Nessun allievo trovato. Prova con un altro nome.</div>':'<div class="empty">Nessun allievo registrato.</div>');
 }
 async function loadStudents(){
   const box=document.getElementById('studentsList');if(!box)return;box.innerHTML='<div class="empty">Caricamento allievi...</div>';
@@ -718,8 +723,16 @@ async function loadStudents(){
     const {data,error}=await supabaseClient.from('profiles').select('id,full_name,active,created_at,group_plan,monthly_group_limit').eq('role','student').order('full_name',{ascending:true});
     if(error)throw error;
     allStudents=data||[];
+    const accessResult=await bookingApi('student-access-list');
+    studentAccessById={};
+    (accessResult.access||[]).forEach(row=>{(studentAccessById[row.student_id] ||= []).push(row.group_name);});
     renderStudentsList();
   }catch(err){box.innerHTML='<div class="empty">Non riesco a caricare l’elenco: '+escapeHtml(err.message||'errore')+'</div>';}
+}
+async function saveStudentAccess(studentId){
+  const groups=[...document.querySelectorAll(`.student-group-choice[data-student="${CSS.escape(studentId)}"]:checked`)].map(el=>el.value);
+  try{const result=await bookingApi('student-access-save',{studentId,groups});if(!result?.success)throw new Error(result?.error||'Salvataggio non riuscito.');studentAccessById[studentId]=groups;alert(groups.length?'Gruppi autorizzati aggiornati correttamente.':'Permessi rimossi: l’allievo non può prenotare gruppi.');renderStudentsList();}
+  catch(err){alert('Errore nel salvataggio dei gruppi: '+(err.message||'operazione non riuscita'));}
 }
 function escapeHtml(value){return String(value).replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));}
 function generateStudentCode(){
@@ -1407,7 +1420,7 @@ function render(){
     document.getElementById('studentView')?.classList.add('student-home-active');
     renderStudentCalendar();
     renderStudentBookingLists();
-    showDays();document.getElementById('weekLabel').textContent=selectedDay+' '+formatGroupDate(selectedDay,true);let list=lessons.filter(l=>l.day===selectedDay&&!isSchoolClosedForSelectedDate());
+    showDays();document.getElementById('weekLabel').textContent=selectedDay+' '+formatGroupDate(selectedDay,true);let permitted=new Set(currentAllowedGroups.map(normalizeGroupName));let list=lessons.filter(l=>l.day===selectedDay&&!isSchoolClosedForSelectedDate()&&permitted.has(normalizeGroupName(l.level)));
     document.getElementById('lessonCards').innerHTML=list.length?list.map(l=>{let n=count(l),full=n+pending(l)>=l.capacity,already=bookings.some(b=>b.lessonId===l.id&&['pending','confirmed'].includes(b.status));return `<article class="card ${lessonColorClass(l.level)}"><div class="eyebrow">${l.day.toUpperCase()} · ${formatGroupDate(l.day)}</div><h3>${escapeHtml(l.level)}</h3><div class="meta">${l.time} · ${l.duration||45} minuti</div><div class="bar"><i style="width:${Math.min(100,(n+pending(l))/l.capacity*100)}%"></i></div><div class="meta">${n} confermati · ${pending(l)} in attesa · ${l.capacity} posti</div><div class="cardfoot"><span class="pill ${full?'red':(n+pending(l))/l.capacity>.75?'gold':'green'}">${full?'Completa':'Disponibile'}</span><button class="primary" ${full||already?'disabled style="opacity:.45"':''} onclick="requestBooking(${l.id})">${already?'Richiesta già inviata':full?'Posti esauriti':'Richiedi posto'}</button></div></article>`}).join(''):'<div class="card empty">Nessun gruppo previsto per questo giorno.</div>';
     let mine=bookings.filter(b=>b.status!=='rejected');document.getElementById('myBookings').innerHTML=mine.length?mine.map(b=>{let l=lessons.find(x=>x.id===b.lessonId),canCancel=['pending','confirmed'].includes(b.status);return `<div class="rowitem"><div><b>${l?l.day+' · '+l.time:'Lezione rimossa'}</b><div class="meta">${l?escapeHtml(l.level):''}</div></div><div class="actions"><span class="pill ${b.status==='confirmed'?'green':b.status==='pending'?'gold':b.status==='cancelled'?'':'red'}">${statusText(b.status)}</span>${canCancel?`<button class="no" onclick="cancelBooking(${b.id})">Annulla</button>`:''}</div></div>`}).join(''):'<div class="empty">Non hai richieste attive o in attesa.</div>';
   }else{
