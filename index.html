@@ -222,12 +222,13 @@
   </div>
 </div>
 <details class="student-menu">
-  <summary>Menu allievo <span style="font-weight:500;font-size:12px;opacity:.85">Eventi · Team · Conferme · Contatti</span></summary>
+  <summary id="studentMenuSummary">Menu allievo <span style="font-weight:500;font-size:12px;opacity:.85">Eventi · Team · Conferme · Contatti</span></summary>
   <div class="student-dashboard">
     <button class="student-tile student-tile-calendar" onclick="showStudentSection('calendar')"><span>🗓️</span><strong>Calendario</strong><small>Consulta il calendario mensile</small></button>
     <button class="student-tile student-tile-events" onclick="showStudentSection('events')"><span>🎉</span><strong>Prossimi eventi</strong><small>Stage, feste e appuntamenti speciali</small></button>
     <button class="student-tile student-tile-calendar" onclick="showStudentSection('team')"><span>🤝</span><strong>Il Team</strong><small>Conosci i nostri insegnanti</small></button>
-    <button class="student-tile student-tile-confirmed" onclick="showStudentSection('confirmed')"><span>✓</span><strong>Appuntamenti confermati</strong><small>Lezioni approvate dalla Direzione</small></button>
+    <button id="studentConfirmedTile" class="student-tile student-tile-confirmed" onclick="showStudentSection('confirmed')"><span>✓</span><strong>Appuntamenti confermati</strong><small>Lezioni approvate dalla Direzione</small></button>
+    <button id="teacherProfileTile" class="student-tile student-tile-confirmed hidden" onclick="showStudentSection('profile')"><span>👤</span><strong>Il mio profilo</strong><small>Aggiorna foto e biografia</small></button>
     <a class="student-tile student-tile-gift" href="https://arthurmurraymilano.it/buoni-regalo" target="_blank" rel="noopener noreferrer"><span>🎁</span><strong>GIFT CARD</strong><small>Regala la magia del ballo</small></a>
     <button class="student-tile student-tile-contacts" onclick="showStudentSection('contacts')"><span>☎️</span><strong>Contatti</strong><small>Telefono, email, WhatsApp, PEC e sedi</small></button>
   </div>
@@ -330,7 +331,7 @@
   <div class="card section-accent-calendar"><p class="meta">Carica il calendario del mese. Se esiste già un calendario per quel mese, verrà sostituito.</p><div class="calendar-toolbar"><label class="meta" for="adminCalendarMonth">Mese</label><input id="adminCalendarMonth" type="month"><input id="adminCalendarFile" type="file" accept="image/jpeg,image/png"><button class="primary" onclick="uploadMonthlyCalendar()">Carica calendario</button></div><p id="calendarUploadMessage" class="note"></p><div id="adminCalendarList"></div></div>
 </div>
 </div>
-<div id="teacherView" class="hidden"><div class="card"><h2>Il mio profilo</h2><p class="meta">Puoi modificare esclusivamente la tua foto e la tua biografia.</p><div class="formrow"><input id="teacherOwnPhoto" type="file" accept="image/jpeg,image/png"></div><textarea id="teacherOwnBio" rows="5" style="width:100%;padding:12px;border:1px solid var(--line);border-radius:10px" placeholder="La tua biografia"></textarea><div class="actions" style="margin-top:10px"><button class="primary" onclick="saveTeacherProfile()">Salva modifiche</button></div><p id="teacherSaveMessage" class="note"></p></div></div>
+<div id="teacherView" class="hidden"><div class="sectionhead"><h2>Il mio profilo</h2><button class="back-dashboard" onclick="showStudentSection('home')">← Area personale</button></div><div class="card"><p class="meta">Puoi modificare esclusivamente la tua foto e la tua biografia.</p><div class="formrow"><input id="teacherOwnPhoto" type="file" accept="image/jpeg,image/png"></div><textarea id="teacherOwnBio" rows="5" style="width:100%;padding:12px;border:1px solid var(--line);border-radius:10px" placeholder="La tua biografia"></textarea><div class="actions" style="margin-top:10px"><button class="primary" onclick="saveTeacherProfile()">Salva modifiche</button></div><p id="teacherSaveMessage" class="note"></p></div></div>
 
 </section>
 <div id="calendarLightbox" class="lightbox hidden" onclick="closeCalendarLightbox()">
@@ -469,9 +470,9 @@ async function login(){
       await loadStudentProfile();
       if(!studentToken)throw new Error('Accesso non completato: manca il token personale.');logged=true;
     }
-    if(role!=='teacher'){await refreshData();await loadCalendars();await loadSchoolEvents();}
+    if(role==='student'){await refreshData();await loadCalendars();await loadSchoolEvents();}else if(role==='teacher'){await loadCalendars();await loadSchoolEvents();}
     document.getElementById('loginView').classList.add('hidden');document.getElementById('appView').classList.remove('hidden');document.getElementById('logoutTab').classList.remove('hidden');
-    if(role==='admin'){await loadStudents();await loadRegistrationRequests();}if(role==='teacher'){document.getElementById('studentView').classList.add('hidden');document.getElementById('adminView').classList.add('hidden');document.getElementById('teacherView').classList.remove('hidden');document.getElementById('pageTitle').textContent='Area insegnante';document.getElementById('pageSub').textContent='Gestisci il tuo profilo.';document.getElementById('teacherOwnBio').value=window.currentTeacher.bio||'';}else{document.getElementById('teacherView').classList.add('hidden');render();}
+    if(role==='admin'){await loadStudents();await loadRegistrationRequests();}if(role==='teacher'){document.getElementById('teacherOwnBio').value=window.currentTeacher.bio||'';}render();
   }catch(err){errorBox.textContent=err.message||'Errore durante l’accesso.';}
 }
 
@@ -899,6 +900,43 @@ async function saveSchoolContacts(){
     if(message)message.textContent='Errore: '+(err.message||'impossibile salvare i contatti.');
   }finally{if(button)button.disabled=false;}
 }
+function setupTeacherDashboard(){
+  const view=document.getElementById('studentView');
+  if(!view||!window.currentTeacher)return;
+  view.classList.add('student-home-active');
+  const name=window.currentTeacher.full_name||currentUser||'Insegnante';
+  const title=document.getElementById('studentWelcomeTitle');
+  if(title)title.textContent='BENVENUT* '+name.toLocaleUpperCase('it');
+  const status=document.getElementById('studentPhotoStatus');
+  if(status)status.textContent=window.currentTeacher.team_role||'Insegnante';
+  const welcomeCopy=document.querySelector('.student-welcome-copy p');
+  if(welcomeCopy)welcomeCopy.textContent='La tua area personale, sempre con te.';
+  const avatar=document.getElementById('studentAvatarImage');
+  const placeholder=document.getElementById('studentAvatarPlaceholder');
+  const edit=document.querySelector('.student-avatar-edit');
+  const file=document.getElementById('studentAvatarFile');
+  if(edit)edit.classList.add('hidden');
+  if(file)file.classList.add('hidden');
+  if(window.currentTeacher.photo_path){
+    const url=supabaseClient.storage.from('teacher-photos').getPublicUrl(window.currentTeacher.photo_path).data.publicUrl;
+    if(avatar){avatar.src=url;avatar.classList.remove('hidden');}
+    if(placeholder)placeholder.classList.add('hidden');
+  }else{
+    if(avatar){avatar.removeAttribute('src');avatar.classList.add('hidden');}
+    if(placeholder){placeholder.textContent=(name.trim().split(/\s+/).slice(0,2).map(x=>x[0]).join('').toUpperCase()||'☺');placeholder.classList.remove('hidden');}
+  }
+  const summary=document.getElementById('studentMenuSummary');
+  if(summary)summary.innerHTML='Menu insegnante <span style="font-weight:500;font-size:12px;opacity:.85">Calendario · Eventi · Team · Profilo · Contatti</span>';
+  const confirmed=document.getElementById('studentConfirmedTile');
+  const profile=document.getElementById('teacherProfileTile');
+  if(confirmed)confirmed.classList.add('hidden');
+  if(profile)profile.classList.remove('hidden');
+  const booking=document.getElementById('studentBookingArea');
+  if(booking)booking.classList.add('hidden');
+  document.getElementById('studentSection-confirmed')?.classList.add('hidden');
+  document.getElementById('studentSection-rejected')?.classList.add('hidden');
+}
+
 function showStudentSection(section){
   const home=section==='home';
   const menu=document.querySelector('.student-menu');if(menu)menu.open=false;
@@ -906,7 +944,8 @@ function showStudentSection(section){
   document.querySelector('.student-life-quote')?.classList.toggle('hidden',!home);
   document.querySelector('.student-welcome')?.classList.toggle('hidden',!home);
   document.querySelector('.student-dashboard')?.classList.toggle('hidden',!home);
-  document.getElementById('studentBookingArea')?.classList.toggle('hidden',!home);
+  document.getElementById('studentBookingArea')?.classList.toggle('hidden',!home||role==='teacher');
+  document.getElementById('teacherView')?.classList.toggle('hidden',!(role==='teacher'&&section==='profile'));
   ['calendar','confirmed','rejected','events','team','contacts'].forEach(name=>{
     document.getElementById('studentSection-'+name)?.classList.toggle('hidden',section!==name);
   });
@@ -1187,7 +1226,7 @@ async function createTeacher(){
  }catch(e){message.textContent='Errore: '+(e.message||'creazione non riuscita');}
 }
 async function saveTeacherProfile(){
- const message=document.getElementById('teacherSaveMessage');message.textContent='Salvataggio...';try{const updates={bio:document.getElementById('teacherOwnBio').value.trim()};const file=document.getElementById('teacherOwnPhoto').files[0];if(file){if(!['image/jpeg','image/png'].includes(file.type))throw new Error('Carica una foto JPG o PNG.');const path=window.currentTeacher.id+'/'+Date.now()+'-'+file.name.replace(/[^a-zA-Z0-9._-]/g,'_');const {error:up}=await supabaseClient.storage.from('teacher-photos').upload(path,file,{contentType:file.type});if(up)throw up;updates.photo_path=path;}const {error}=await supabaseClient.from('teacher_profiles').update(updates).eq('id',window.currentTeacher.id);if(error)throw error;window.currentTeacher={...window.currentTeacher,...updates};message.textContent='Profilo aggiornato correttamente.';}catch(e){message.textContent='Errore: '+e.message;}}
+ const message=document.getElementById('teacherSaveMessage');message.textContent='Salvataggio...';try{const updates={bio:document.getElementById('teacherOwnBio').value.trim()};const file=document.getElementById('teacherOwnPhoto').files[0];if(file){if(!['image/jpeg','image/png'].includes(file.type))throw new Error('Carica una foto JPG o PNG.');const path=window.currentTeacher.id+'/'+Date.now()+'-'+file.name.replace(/[^a-zA-Z0-9._-]/g,'_');const {error:up}=await supabaseClient.storage.from('teacher-photos').upload(path,file,{contentType:file.type});if(up)throw up;updates.photo_path=path;}const {error}=await supabaseClient.from('teacher_profiles').update(updates).eq('id',window.currentTeacher.id);if(error)throw error;window.currentTeacher={...window.currentTeacher,...updates};setupTeacherDashboard();message.textContent='Profilo aggiornato correttamente.';}catch(e){message.textContent='Errore: '+e.message;}}
 async function saveTeacherAdminProfile(id){
  try{
   const full_name=document.getElementById('teamname-'+id).value.trim();
@@ -1228,7 +1267,8 @@ function count(l){return bookings.filter(b=>b.lessonId===l.id&&b.status==='confi
 function pending(l){return bookings.filter(b=>b.lessonId===l.id&&b.status==='pending').length;}
 function statusText(s){return s==='pending'?'In attesa':s==='confirmed'?'Confermata':s==='cancelled'?'Annullata':'Rifiutata';}
 function render(){
-  document.getElementById('loginView').classList.add('hidden');document.getElementById('appView').classList.remove('hidden');document.getElementById('studentView').classList.toggle('hidden',role!=='student');document.getElementById('adminView').classList.toggle('hidden',role!=='admin');document.getElementById('teacherView').classList.toggle('hidden',role!=='teacher');document.getElementById('pageTitle').textContent=role==='student'?'':role==='teacher'?'Area insegnante':'Pannello direzione';document.getElementById('pageSub').textContent=role==='student'?'':role==='teacher'?'Gestisci la tua foto e la tua biografia.':'Gestisci allievi, gruppi, richieste e calendario della scuola.';
+  document.getElementById('loginView').classList.add('hidden');document.getElementById('appView').classList.remove('hidden');document.getElementById('studentView').classList.toggle('hidden',!['student','teacher'].includes(role));document.getElementById('adminView').classList.toggle('hidden',role!=='admin');document.getElementById('teacherView').classList.add('hidden');document.getElementById('pageTitle').textContent=role==='student'||role==='teacher'?'':'Pannello direzione';document.getElementById('pageSub').textContent=role==='student'||role==='teacher'?'':'Gestisci allievi, gruppi, richieste e calendario della scuola.';
+  if(role==='teacher'){setupTeacherDashboard();showStudentSection('home');return;}
   if(role==='student'){
     document.getElementById('studentView')?.classList.add('student-home-active');
     renderStudentCalendar();
@@ -1267,7 +1307,7 @@ async function addLesson(){
 }
 async function changeCapacity(id){let l=lessons.find(x=>x.id===id),v=prompt('Nuova capienza per '+l.level+' (minimo '+count(l)+' confermati):',l.capacity);if(v===null)return;v=Number(v);if(!Number.isInteger(v)||v<count(l)||v<1){alert('Capienza non valida: non può essere inferiore ai confermati.');return;}try{await bookingApi('lesson-capacity',{lessonId:id,capacity:v});await refreshData();render();}catch(err){alert(err.message||'Errore aggiornamento capienza.');}}
 async function removeLesson(id){if(!confirm('Disattivare questo gruppo? Non comparirà più agli allievi.'))return;try{await bookingApi('lesson-delete',{lessonId:id});await refreshData();render();}catch(err){alert(err.message||'Errore durante la disattivazione.');}}
-async function logout(){if(role==='admin'||role==='teacher')await supabaseClient.auth.signOut();studentToken='';window.currentStudentId=null;lessons=[];bookings=[];logged=false;currentUser='';document.getElementById('appView').classList.add('hidden');document.getElementById('logoutTab').classList.add('hidden');document.getElementById('loginView').classList.remove('hidden');document.getElementById('loginError').textContent='';}
+async function logout(){if(role==='admin'||role==='teacher')await supabaseClient.auth.signOut();studentToken='';window.currentStudentId=null;lessons=[];bookings=[];logged=false;currentUser='';document.getElementById('appView').classList.add('hidden');document.getElementById('logoutTab').classList.add('hidden');document.getElementById('loginView').classList.remove('hidden');document.getElementById('teacherView').classList.add('hidden');document.getElementById('studentView').classList.add('hidden');document.getElementById('loginError').textContent='';}
 document.addEventListener('DOMContentLoaded',()=>{
   const monthInput=document.getElementById('adminCalendarMonth');
   if(monthInput)monthInput.value=currentMonthValue();
