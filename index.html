@@ -143,7 +143,7 @@
   }
 }
 
-.week .day:disabled{opacity:.38;cursor:not-allowed;filter:grayscale(1);pointer-events:none}
+.week .day:disabled{opacity:.38;cursor:not-allowed;filter:grayscale(1);pointer-events:none}.week .day.week-nav{font-size:22px;font-weight:700;min-width:42px;padding:6px 12px;align-self:stretch}.week .day.week-nav:disabled{opacity:.25}
 </style>
 </head>
 <body>
@@ -368,6 +368,7 @@ supabaseClient.auth.onAuthStateChange((event) => {
 });
 const days=['Lunedì','Martedì','Mercoledì','Giovedì','Venerdì','Sabato','Domenica'];
 let role='student',logged=false,selectedDay='Lunedì',currentUser='',lessons=[],bookings=[];
+let studentWeekOffset=0;
 let studentToken='';
 let monthlyCalendars=[];
 let calendarLoadError='';
@@ -1267,7 +1268,7 @@ function getDateForWeekday(dayName){
   const today=new Date();
   const monday=new Date(today.getFullYear(),today.getMonth(),today.getDate());
   const weekdayOffset=(monday.getDay()+6)%7;
-  monday.setDate(monday.getDate()-weekdayOffset);
+  monday.setDate(monday.getDate()-weekdayOffset+(studentWeekOffset*7));
   const targetOffset=days.indexOf(dayName);
   if(targetOffset<0)return null;
   monday.setDate(monday.getDate()+targetOffset);
@@ -1288,6 +1289,17 @@ function isPastGroupDay(dayName){
   date.setHours(0,0,0,0);
   return date<today;
 }
+function changeStudentWeek(direction){
+  const nextOffset=studentWeekOffset+direction;
+  if(nextOffset<0)return;
+  studentWeekOffset=nextOffset;
+  if(studentWeekOffset===0){
+    selectedDay=days[(new Date().getDay()+6)%7];
+  }else{
+    selectedDay='Lunedì';
+  }
+  render();
+}
 function showDays(){
   // Se il giorno selezionato è diventato passato, sposta la selezione a oggi.
   if(isPastGroupDay(selectedDay)){
@@ -1298,7 +1310,9 @@ function showDays(){
     const date=formatGroupDate(d);
     const past=isPastGroupDay(d);
     return `<button class="day ${d===selectedDay?'active':''}" ${past?'disabled aria-disabled="true" title="Giornata passata"':''} onclick="if(!isPastGroupDay('${d}')){selectedDay='${d}';render()}"><span>${d}</span><small style="display:block;font-size:.78em;font-weight:600;opacity:.82;margin-top:3px">${date}</small></button>`;
-  }).join('');
+  }).join('')+
+  `<button class="day week-nav" type="button" onclick="changeStudentWeek(-1)" ${studentWeekOffset===0?'disabled aria-disabled="true" title="Sei già nella settimana corrente"':''} aria-label="Settimana precedente" title="Settimana precedente">‹</button>`+
+  `<button class="day week-nav" type="button" onclick="changeStudentWeek(1)" aria-label="Settimana successiva" title="Settimana successiva">›</button>`;
 }
 function count(l){return bookings.filter(b=>b.lessonId===l.id&&b.status==='confirmed').length;}
 function pending(l){return bookings.filter(b=>b.lessonId===l.id&&b.status==='pending').length;}
